@@ -46,7 +46,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleValidationException(
+    public ResponseEntity<ErrorResponse> handlingValidationException(
             MethodArgumentNotValidException ex, HttpServletRequest request) {
 
         Map<String, String> validationErrors = new HashMap<>();
@@ -69,7 +69,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<ApiResponse<?>> handleNotFound(
+    public ResponseEntity<ApiResponse<?>> handlingNotFound(
             NoResourceFoundException ex,
             HttpServletRequest request
     ) {
