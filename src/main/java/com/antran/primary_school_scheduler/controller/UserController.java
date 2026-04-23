@@ -34,6 +34,8 @@ public class UserController {
                 .build();
     }
 
+
+    // Change password of user with id = userId
     @PutMapping("/{userId}")
     ApiResponse<UserResponse> updateUser(@PathVariable String userId, @RequestBody UserUpdateRequest request) {
         return ApiResponse.<UserResponse>builder()

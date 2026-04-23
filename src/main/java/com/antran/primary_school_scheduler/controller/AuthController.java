@@ -2,6 +2,7 @@ package com.antran.primary_school_scheduler.controller;
 
 import com.antran.primary_school_scheduler.dto.request.AuthRequest;
 import com.antran.primary_school_scheduler.dto.request.IntrospectRequest;
+import com.antran.primary_school_scheduler.dto.request.LogoutRequest;
 import com.antran.primary_school_scheduler.dto.response.ApiResponse;
 import com.antran.primary_school_scheduler.dto.response.AuthResponse;
 import com.antran.primary_school_scheduler.dto.response.IntrospectResponse;
@@ -52,6 +53,16 @@ public class AuthController {
 
         return ApiResponse.<IntrospectResponse>builder()
                 .data(result)
+                .build();
+    }
+
+    @PostMapping("/logout")
+    ApiResponse<Void> logout(@RequestBody @Valid LogoutRequest request)
+            throws ParseException, JOSEException {
+
+        authService.logout(request);
+
+        return ApiResponse.<Void>builder()
                 .build();
     }
 }

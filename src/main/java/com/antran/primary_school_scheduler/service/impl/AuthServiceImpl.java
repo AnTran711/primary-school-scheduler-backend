@@ -2,13 +2,16 @@ package com.antran.primary_school_scheduler.service.impl;
 
 import com.antran.primary_school_scheduler.dto.request.AuthRequest;
 import com.antran.primary_school_scheduler.dto.request.IntrospectRequest;
+import com.antran.primary_school_scheduler.dto.request.LogoutRequest;
 import com.antran.primary_school_scheduler.dto.response.AuthResponse;
 import com.antran.primary_school_scheduler.dto.response.IntrospectResponse;
 import com.antran.primary_school_scheduler.dto.response.UserResponse;
+import com.antran.primary_school_scheduler.entity.InvalidatedToken;
 import com.antran.primary_school_scheduler.entity.User;
 import com.antran.primary_school_scheduler.enums.Role;
 import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.UserMapper;
+import com.antran.primary_school_scheduler.repository.InvalidatedTokenRepository;
 import com.antran.primary_school_scheduler.repository.UserRepository;
 import com.antran.primary_school_scheduler.service.AuthService;
 import com.nimbusds.jose.*;
@@ -33,6 +36,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.StringJoiner;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -42,6 +46,7 @@ public class AuthServiceImpl implements AuthService {
     UserRepository userRepository;
     UserMapper userMapper;
     PasswordEncoder passwordEncoder;
+    InvalidatedTokenRepository invalidatedTokenRepository;
 
     @NonFinal
     @Value("${jwt.signer-key}")
@@ -64,16 +69,16 @@ public class AuthServiceImpl implements AuthService {
     public IntrospectResponse introspect(IntrospectRequest request) throws JOSEException, ParseException {
         var token = request.getToken();
 
-        JWSVerifier verifier = new MACVerifier(signerKey.getBytes());
+        boolean isValid = true;
 
-        SignedJWT signedJWT = SignedJWT.parse(token);
-
-        var verified = signedJWT.verify(verifier);
-
-        Date expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
+        try {
+            verifyToken(token);
+        } catch (AppException e) {
+            isValid = false;
+        }
 
         return IntrospectResponse.builder()
-                .valid(verified && expiryTime.after(new Date()))
+                .valid(isValid)
                 .build();
     }
 
@@ -105,6 +110,7 @@ public class AuthServiceImpl implements AuthService {
                 .expirationTime((new Date(
                         Instant.now().plus(1, ChronoUnit.HOURS).toEpochMilli()
                 )))
+                .jwtID(UUID.randomUUID().toString())
                 .claim("scope", buildScope(user))
                 .build();
 
@@ -119,6 +125,38 @@ public class AuthServiceImpl implements AuthService {
             log.error("Cannot create token", e);
             throw new RuntimeException(e);
         }
+    }
+
+    public void logout(LogoutRequest request) throws ParseException, JOSEException {
+        var signedToken = verifyToken(request.getToken());
+
+        String jti = signedToken.getJWTClaimsSet().getJWTID();
+        Date expiryTime = signedToken.getJWTClaimsSet().getExpirationTime();
+
+        InvalidatedToken invalidatedToken = InvalidatedToken.builder()
+                .id(jti)
+                .expiryTime(expiryTime)
+                .build();
+
+        invalidatedTokenRepository.save(invalidatedToken);
+    }
+
+    private SignedJWT verifyToken(String token) throws JOSEException, ParseException {
+        JWSVerifier verifier = new MACVerifier(signerKey.getBytes());
+
+        SignedJWT signedJWT = SignedJWT.parse(token);
+
+        var verified = signedJWT.verify(verifier);
+
+        Date expiryTime = signedJWT.getJWTClaimsSet().getExpirationTime();
+
+        if (!(verified && expiryTime.after(new Date())))
+            throw new AppException(HttpStatus.UNAUTHORIZED, "Invalid token");
+
+        if (invalidatedTokenRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID()))
+            throw new AppException(HttpStatus.UNAUTHORIZED, "Token has been invalidated");
+
+        return signedJWT;
     }
 
     private String buildScope(User user) {
