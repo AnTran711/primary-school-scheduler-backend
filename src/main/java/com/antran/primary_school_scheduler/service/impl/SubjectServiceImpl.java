@@ -1,0 +1,61 @@
+package com.antran.primary_school_scheduler.service.impl;
+
+import com.antran.primary_school_scheduler.dto.request.SubjectRequest;
+import com.antran.primary_school_scheduler.dto.response.SubjectResponse;
+import com.antran.primary_school_scheduler.entity.Subject;
+import com.antran.primary_school_scheduler.exception.AppException;
+import com.antran.primary_school_scheduler.mapper.SubjectMapper;
+import com.antran.primary_school_scheduler.repository.SubjectRepository;
+import com.antran.primary_school_scheduler.service.SubjectService;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class SubjectServiceImpl implements SubjectService {
+    SubjectRepository subjectRepository;
+    SubjectMapper subjectMapper;
+
+    @Override
+    public SubjectResponse createSubject(SubjectRequest request) {
+        Subject subject = subjectMapper.toSubject(request);
+
+        return subjectMapper.toSubjectResponse(subjectRepository.save(subject));
+    }
+
+    @Override
+    public SubjectResponse getSubject(String id) {
+        var subject = subjectRepository.findById(id)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Subject not found"));
+
+        return subjectMapper.toSubjectResponse(subject);
+    }
+
+    @Override
+    public List<SubjectResponse> getSubjects() {
+        return subjectMapper.toSubjectResponseList(subjectRepository.findAll());
+    }
+
+    @Override
+    public SubjectResponse updateSubject(String id, SubjectRequest request) {
+        var subject = subjectRepository.findById(id)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Subject not found"));
+
+        subjectMapper.updateSubject(subject, request);
+
+        return subjectMapper.toSubjectResponse(subjectRepository.save(subject));
+    }
+
+    @Override
+    public void deleteSubject(String id) {
+        subjectRepository.deleteById(id);
+    }
+}

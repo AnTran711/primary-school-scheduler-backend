@@ -24,5 +24,6 @@ public class User {
 
     @Column(name = "password", nullable = false)
     String password;
+
     Set<String> roles;
 }
