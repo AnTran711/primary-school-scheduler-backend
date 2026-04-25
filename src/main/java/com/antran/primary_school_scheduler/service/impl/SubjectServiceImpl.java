@@ -13,6 +13,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -25,6 +26,7 @@ public class SubjectServiceImpl implements SubjectService {
     SubjectMapper subjectMapper;
 
     @Override
+    @Transactional
     public SubjectResponse createSubject(SubjectRequest request) {
         Subject subject = subjectMapper.toSubject(request);
 
@@ -32,6 +34,7 @@ public class SubjectServiceImpl implements SubjectService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public SubjectResponse getSubject(String id) {
         var subject = subjectRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Subject not found"));
@@ -40,11 +43,13 @@ public class SubjectServiceImpl implements SubjectService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<SubjectResponse> getSubjects() {
         return subjectMapper.toSubjectResponseList(subjectRepository.findAll());
     }
 
     @Override
+    @Transactional
     public SubjectResponse updateSubject(String id, SubjectRequest request) {
         var subject = subjectRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Subject not found"));
@@ -55,6 +60,7 @@ public class SubjectServiceImpl implements SubjectService {
     }
 
     @Override
+    @Transactional
     public void deleteSubject(String id) {
         subjectRepository.deleteById(id);
     }

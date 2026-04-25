@@ -13,6 +13,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -25,6 +26,7 @@ public class TeacherServiceImpl implements TeacherService {
     TeacherMapper teacherMapper;
 
     @Override
+    @Transactional
     public TeacherResponse createTeacher(TeacherRequest request) {
         Teacher teacher = teacherMapper.toTeacher(request);
 
@@ -34,6 +36,7 @@ public class TeacherServiceImpl implements TeacherService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public TeacherResponse getTeacher(String id) {
         var teacher = teacherRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Teacher not found"));
@@ -42,11 +45,13 @@ public class TeacherServiceImpl implements TeacherService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TeacherResponse> getTeachers() {
         return teacherMapper.toTeacherResponseList(teacherRepository.findAll());
     }
 
     @Override
+    @Transactional
     public TeacherResponse updateTeacher(String id, TeacherRequest request) {
         var teacher = teacherRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Teacher not found"));
@@ -57,6 +62,7 @@ public class TeacherServiceImpl implements TeacherService {
     }
 
     @Override
+    @Transactional
     public void deleteTeacher(String id) {
         teacherRepository.deleteById(id);
     }

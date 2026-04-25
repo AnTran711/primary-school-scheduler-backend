@@ -13,6 +13,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -25,6 +26,7 @@ public class BranchSchoolServiceImpl implements BranchSchoolService {
     BranchSchoolMapper branchSchoolMapper;
 
     @Override
+    @Transactional
     public BranchSchoolResponse createBranchSchool(BranchSchoolRequest request) {
         BranchSchool branchSchool = branchSchoolMapper.toBranchSchool(request);
 
@@ -32,6 +34,7 @@ public class BranchSchoolServiceImpl implements BranchSchoolService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public BranchSchoolResponse getBranchSchool(String id) {
         var branchSchool = branchSchoolRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Branch school not found"));
@@ -40,11 +43,13 @@ public class BranchSchoolServiceImpl implements BranchSchoolService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<BranchSchoolResponse> getBranchSchools() {
         return branchSchoolMapper.toBranchSchoolResponseList(branchSchoolRepository.findAll());
     }
 
     @Override
+    @Transactional
     public BranchSchoolResponse updateBranchSchool(String id, BranchSchoolRequest request) {
         var branchSchool = branchSchoolRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Branch school not found"));
@@ -55,6 +60,7 @@ public class BranchSchoolServiceImpl implements BranchSchoolService {
     }
 
     @Override
+    @Transactional
     public void deleteBranchSchool(String id) {
         branchSchoolRepository.deleteById(id);
     }

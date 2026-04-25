@@ -1,6 +1,5 @@
 package com.antran.primary_school_scheduler.dto.response;
 
-import com.antran.primary_school_scheduler.enums.TeacherType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 

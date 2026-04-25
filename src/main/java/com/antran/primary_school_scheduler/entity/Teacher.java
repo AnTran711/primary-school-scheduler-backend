@@ -1,6 +1,7 @@
 package com.antran.primary_school_scheduler.entity;
 
 import com.antran.primary_school_scheduler.enums.TeacherType;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -27,4 +28,9 @@ public class Teacher {
     @Enumerated(EnumType.STRING)
     @Column(name = "teacher_type", nullable = false)
     TeacherType teacherType;
+
+    // Relationships
+    @OneToOne(mappedBy = "homeroomTeacher")
+    @JsonIgnore
+    SchoolClass schoolClass;
 }

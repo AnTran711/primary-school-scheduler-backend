@@ -1,8 +1,11 @@
 package com.antran.primary_school_scheduler.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+
+import java.util.List;
 
 @Data
 @AllArgsConstructor
@@ -22,4 +25,9 @@ public class Subject {
 
     @Column(name = "specialist_subject", nullable = false)
     Boolean isSpecialistSubject;
+
+    // Relationships
+    @OneToMany(mappedBy = "subject", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    List<ClassSubject> classSubjects;
 }
