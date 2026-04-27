@@ -7,6 +7,7 @@ import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.GradeMapper;
 import com.antran.primary_school_scheduler.repository.GradeRepository;
 import com.antran.primary_school_scheduler.service.GradeService;
+import com.antran.primary_school_scheduler.util.SecurityUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -45,7 +46,8 @@ public class GradeServiceImpl implements GradeService {
     @Override
     @Transactional(readOnly = true)
     public List<GradeResponse> getGrades() {
-        return gradeMapper.toGradeResponseList(gradeRepository.findAll());
+        String tenantId = SecurityUtils.getCurrentUserId();
+        return gradeMapper.toGradeResponseList(gradeRepository.findAllByTenantId(tenantId));
     }
 
     @Override

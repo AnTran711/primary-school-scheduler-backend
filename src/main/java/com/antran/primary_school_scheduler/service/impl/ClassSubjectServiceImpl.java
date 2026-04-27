@@ -11,6 +11,7 @@ import com.antran.primary_school_scheduler.repository.ClassSubjectRepository;
 import com.antran.primary_school_scheduler.repository.SchoolClassRepository;
 import com.antran.primary_school_scheduler.repository.SubjectRepository;
 import com.antran.primary_school_scheduler.service.ClassSubjectService;
+import com.antran.primary_school_scheduler.util.SecurityUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -61,7 +62,8 @@ public class ClassSubjectServiceImpl implements ClassSubjectService {
     @Override
     @Transactional(readOnly = true)
     public List<ClassSubjectResponse> getClassSubjects() {
-        return classSubjectMapper.toClassSubjectResponseList(classSubjectRepository.findAll());
+        String tenantId = SecurityUtils.getCurrentUserId();
+        return classSubjectMapper.toClassSubjectResponseList(classSubjectRepository.findAllByTenantId(tenantId));
     }
 
     @Override

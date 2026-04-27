@@ -13,6 +13,7 @@ import com.antran.primary_school_scheduler.repository.GradeRepository;
 import com.antran.primary_school_scheduler.repository.SchoolClassRepository;
 import com.antran.primary_school_scheduler.repository.TeacherRepository;
 import com.antran.primary_school_scheduler.service.SchoolClassService;
+import com.antran.primary_school_scheduler.util.SecurityUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -69,7 +70,8 @@ public class SchoolClassServiceImpl implements SchoolClassService {
     @Override
     @Transactional(readOnly = true)
     public List<SchoolClassResponse> getSchoolClasses() {
-        return schoolClassMapper.toSchoolClassResponseList(schoolClassRepository.findAll());
+        String tenantId = SecurityUtils.getCurrentUserId();
+        return schoolClassMapper.toSchoolClassResponseList(schoolClassRepository.findAllByTenantId(tenantId));
     }
 
     @Override

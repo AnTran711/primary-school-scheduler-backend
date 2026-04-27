@@ -112,6 +112,7 @@ public class AuthServiceImpl implements AuthService {
                 )))
                 .jwtID(UUID.randomUUID().toString())
                 .claim("scope", buildScope(user))
+                .claim("userId", user.getId())
                 .build();
 
         Payload payload = new Payload(claimsSet.toJSONObject());

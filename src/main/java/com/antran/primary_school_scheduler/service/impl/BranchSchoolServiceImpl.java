@@ -7,6 +7,7 @@ import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.BranchSchoolMapper;
 import com.antran.primary_school_scheduler.repository.BranchSchoolRepository;
 import com.antran.primary_school_scheduler.service.BranchSchoolService;
+import com.antran.primary_school_scheduler.util.SecurityUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -45,7 +46,8 @@ public class BranchSchoolServiceImpl implements BranchSchoolService {
     @Override
     @Transactional(readOnly = true)
     public List<BranchSchoolResponse> getBranchSchools() {
-        return branchSchoolMapper.toBranchSchoolResponseList(branchSchoolRepository.findAll());
+        String tenantId = SecurityUtils.getCurrentUserId();
+        return branchSchoolMapper.toBranchSchoolResponseList(branchSchoolRepository.findAllByTenantId(tenantId));
     }
 
     @Override

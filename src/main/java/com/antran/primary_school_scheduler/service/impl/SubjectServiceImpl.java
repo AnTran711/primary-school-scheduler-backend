@@ -7,6 +7,7 @@ import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.SubjectMapper;
 import com.antran.primary_school_scheduler.repository.SubjectRepository;
 import com.antran.primary_school_scheduler.service.SubjectService;
+import com.antran.primary_school_scheduler.util.SecurityUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -45,7 +46,8 @@ public class SubjectServiceImpl implements SubjectService {
     @Override
     @Transactional(readOnly = true)
     public List<SubjectResponse> getSubjects() {
-        return subjectMapper.toSubjectResponseList(subjectRepository.findAll());
+        String tenantId = SecurityUtils.getCurrentUserId();
+        return subjectMapper.toSubjectResponseList(subjectRepository.findAllByTenantId(tenantId));
     }
 
     @Override

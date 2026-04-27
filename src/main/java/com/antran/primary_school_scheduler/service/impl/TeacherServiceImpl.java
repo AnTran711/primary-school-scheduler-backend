@@ -7,6 +7,7 @@ import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.TeacherMapper;
 import com.antran.primary_school_scheduler.repository.TeacherRepository;
 import com.antran.primary_school_scheduler.service.TeacherService;
+import com.antran.primary_school_scheduler.util.SecurityUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -47,7 +48,8 @@ public class TeacherServiceImpl implements TeacherService {
     @Override
     @Transactional(readOnly = true)
     public List<TeacherResponse> getTeachers() {
-        return teacherMapper.toTeacherResponseList(teacherRepository.findAll());
+        String tenantId = SecurityUtils.getCurrentUserId();
+        return teacherMapper.toTeacherResponseList(teacherRepository.findAllByTenantId(tenantId));
     }
 
     @Override
