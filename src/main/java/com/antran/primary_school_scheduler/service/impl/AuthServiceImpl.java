@@ -84,19 +84,19 @@ public class AuthServiceImpl implements AuthService {
 
     public AuthResponse login(AuthRequest request) {
         var user = userRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "User not found"));
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Tài khoản hoặc mật khẩu không chính xác"));
 
         boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
         if (!authenticated) {
-            throw new AppException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+            throw new AppException(HttpStatus.FORBIDDEN, "Tài khoản hoặc mật khẩu không chính xác");
         }
 
         var token = generateToken(user);
 
         return AuthResponse.builder()
                 .token(token)
-                .authenticated(true)
+                .user(userMapper.toUserResponse(user))
                 .build();
     }
 

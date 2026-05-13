@@ -16,12 +16,9 @@ public class SchoolClassRequest {
     @Size(min = 1, max = 50, message = "Name must be between 1 and 50 characters")
     String name;
 
-    @NotNull(message = "Homeroom teacher ID is required")
-    String homeroomTeacherId;
-
     @NotNull(message = "Branch school ID is required")
     String branchSchoolId;
 
-    @NotNull(message = "Grade ID is required")
-    String gradeId;
+    @NotNull(message = "Homeroom teacher ID is required")
+    String homeroomTeacherId;
 }

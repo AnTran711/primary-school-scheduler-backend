@@ -24,6 +24,7 @@ public class BranchSchoolController {
     @PostMapping
     ApiResponse<BranchSchoolResponse> createBranchSchool(@RequestBody @Valid BranchSchoolRequest request) {
         return ApiResponse.<BranchSchoolResponse>builder()
+                .message("Tạo điểm trường thành công")
                 .data(branchSchoolService.createBranchSchool(request))
                 .build();
     }
@@ -45,6 +46,7 @@ public class BranchSchoolController {
     @PutMapping("/{branchSchoolId}")
     ApiResponse<BranchSchoolResponse> updateBranchSchool(@PathVariable String branchSchoolId, @RequestBody @Valid BranchSchoolRequest request) {
         return ApiResponse.<BranchSchoolResponse>builder()
+                .message("Cập nhật điểm trường thành công")
                 .data(branchSchoolService.updateBranchSchool(branchSchoolId, request))
                 .build();
 
@@ -54,6 +56,7 @@ public class BranchSchoolController {
     ApiResponse<String> deleteBranchSchool(@PathVariable String branchSchoolId) {
         branchSchoolService.deleteBranchSchool(branchSchoolId);
         return ApiResponse.<String>builder()
+                .message("Xóa điểm trường thành công")
                 .data("Deleted branch school with id: " + branchSchoolId)
                 .build();
     }

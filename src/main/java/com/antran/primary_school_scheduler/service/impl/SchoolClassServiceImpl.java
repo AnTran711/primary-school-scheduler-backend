@@ -3,13 +3,11 @@ package com.antran.primary_school_scheduler.service.impl;
 import com.antran.primary_school_scheduler.dto.request.SchoolClassRequest;
 import com.antran.primary_school_scheduler.dto.response.SchoolClassResponse;
 import com.antran.primary_school_scheduler.entity.BranchSchool;
-import com.antran.primary_school_scheduler.entity.Grade;
 import com.antran.primary_school_scheduler.entity.SchoolClass;
 import com.antran.primary_school_scheduler.entity.Teacher;
 import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.SchoolClassMapper;
 import com.antran.primary_school_scheduler.repository.BranchSchoolRepository;
-import com.antran.primary_school_scheduler.repository.GradeRepository;
 import com.antran.primary_school_scheduler.repository.SchoolClassRepository;
 import com.antran.primary_school_scheduler.repository.TeacherRepository;
 import com.antran.primary_school_scheduler.service.SchoolClassService;
@@ -30,10 +28,9 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class SchoolClassServiceImpl implements SchoolClassService {
     SchoolClassRepository schoolClassRepository;
-    TeacherRepository teacherRepository;
     BranchSchoolRepository branchSchoolRepository;
-    GradeRepository gradeRepository;
     SchoolClassMapper schoolClassMapper;
+    TeacherRepository teacherRepository;
 
     @Override
     @Transactional
@@ -49,11 +46,6 @@ public class SchoolClassServiceImpl implements SchoolClassService {
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Branch school not found"));
 
         schoolClass.setBranchSchool(branchSchool);
-
-        Grade grade = gradeRepository.findById(request.getGradeId())
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Grade not found"));
-
-        schoolClass.setGrade(grade);
 
         return schoolClassMapper.toSchoolClassResponse(schoolClassRepository.save(schoolClass));
     }
@@ -82,13 +74,6 @@ public class SchoolClassServiceImpl implements SchoolClassService {
 
         schoolClassMapper.updateSchoolClass(schoolClass, request);
 
-        if (!schoolClass.getHomeroomTeacher().getId().equals(request.getHomeroomTeacherId())) {
-            Teacher newTeacher = teacherRepository.findById(request.getHomeroomTeacherId())
-                    .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Teacher not found"));
-
-            schoolClass.setHomeroomTeacher(newTeacher);
-        }
-
         if (!schoolClass.getBranchSchool().getId().equals(request.getBranchSchoolId())) {
             BranchSchool newBranchSchool = branchSchoolRepository.findById(request.getBranchSchoolId())
                     .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Branch school not found"));
@@ -96,11 +81,11 @@ public class SchoolClassServiceImpl implements SchoolClassService {
             schoolClass.setBranchSchool(newBranchSchool);
         }
 
-        if (!schoolClass.getGrade().getId().equals(request.getGradeId())) {
-            Grade newGrade = gradeRepository.findById(request.getGradeId())
-                    .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Grade not found"));
+        if (!schoolClass.getHomeroomTeacher().getId().equals(request.getHomeroomTeacherId())) {
+            Teacher newTeacher = teacherRepository.findById(request.getHomeroomTeacherId())
+                    .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Teacher not found"));
 
-            schoolClass.setGrade(newGrade);
+            schoolClass.setHomeroomTeacher(newTeacher);
         }
 
         return schoolClassMapper.toSchoolClassResponse(schoolClassRepository.save(schoolClass));
@@ -112,17 +97,9 @@ public class SchoolClassServiceImpl implements SchoolClassService {
         SchoolClass schoolClass = schoolClassRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "School class not found"));
 
-        // Vì Grade và BranchSchool có List<SchoolClass>, nên remove nó khỏi List đó
-        if (schoolClass.getGrade() != null) {
-            schoolClass.getGrade().getSchoolClasses().remove(schoolClass);
-        }
+        // Vì  BranchSchool có List<SchoolClass>, nên remove nó khỏi List đó
         if (schoolClass.getBranchSchool() != null) {
             schoolClass.getBranchSchool().getSchoolClasses().remove(schoolClass);
-        }
-
-        //  Xóa Teacher reference (vì là OneToOne)
-        if (schoolClass.getHomeroomTeacher() != null) {
-            schoolClass.getHomeroomTeacher().setSchoolClass(null);
         }
 
         schoolClassRepository.delete(schoolClass);

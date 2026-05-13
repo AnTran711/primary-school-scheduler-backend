@@ -5,6 +5,7 @@ import com.antran.primary_school_scheduler.dto.response.TeacherResponse;
 import com.antran.primary_school_scheduler.entity.Teacher;
 import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.TeacherMapper;
+import com.antran.primary_school_scheduler.repository.SubjectRepository;
 import com.antran.primary_school_scheduler.repository.TeacherRepository;
 import com.antran.primary_school_scheduler.service.TeacherService;
 import com.antran.primary_school_scheduler.util.SecurityUtils;
@@ -40,7 +41,7 @@ public class TeacherServiceImpl implements TeacherService {
     @Transactional(readOnly = true)
     public TeacherResponse getTeacher(String id) {
         var teacher = teacherRepository.findById(id)
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Teacher not found"));
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy giáo viên với id: " + id));
 
         return teacherMapper.toTeacherResponse(teacher);
     }
@@ -58,7 +59,7 @@ public class TeacherServiceImpl implements TeacherService {
         var teacher = teacherRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Teacher not found"));
 
-         teacherMapper.updateTeacher(teacher, request);
+        teacherMapper.updateTeacher(teacher, request);
 
         return teacherMapper.toTeacherResponse(teacherRepository.save(teacher));
     }

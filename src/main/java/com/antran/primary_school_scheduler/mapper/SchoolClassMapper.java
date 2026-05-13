@@ -14,25 +14,21 @@ import java.util.List;
 public interface SchoolClassMapper {
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "homeroomTeacher", ignore = true)
     @Mapping(target = "branchSchool", ignore = true)
-    @Mapping(target = "grade", ignore = true)
+    @Mapping(target = "homeroomTeacher", ignore = true)
     SchoolClass toSchoolClass(SchoolClassRequest request);
 
-    @Mapping(source = "homeroomTeacher.id", target = "homeroomTeacherId")
-    @Mapping(source = "homeroomTeacher.name", target = "homeroomTeacherName")
     @Mapping(source = "branchSchool.id", target = "branchSchoolId")
     @Mapping(source = "branchSchool.name", target = "branchSchoolName")
-    @Mapping(source = "grade.id", target = "gradeId")
-    @Mapping(source = "grade.name", target = "gradeName")
+    @Mapping(source = "homeroomTeacher.id", target = "homeroomTeacherId")
+    @Mapping(source = "homeroomTeacher.name", target = "homeroomTeacherName")
     SchoolClassResponse toSchoolClassResponse(SchoolClass schoolClass);
 
 
     List<SchoolClassResponse> toSchoolClassResponseList(List<SchoolClass> schoolClasses);
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "homeroomTeacher", ignore = true)
     @Mapping(target = "branchSchool", ignore = true)
-    @Mapping(target = "grade", ignore = true)
+    @Mapping(target = "homeroomTeacher", ignore = true)
     void updateSchoolClass(@MappingTarget SchoolClass schoolClass, SchoolClassRequest request);
 }

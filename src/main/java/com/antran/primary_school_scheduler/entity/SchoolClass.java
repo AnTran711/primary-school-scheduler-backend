@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -32,11 +33,8 @@ public class SchoolClass extends BaseEntity {
     @JoinColumn(name = "branch_school_id", nullable = false)
     BranchSchool branchSchool;
 
-    @ManyToOne
-    @JoinColumn(name = "grade_id", nullable = false)
-    Grade grade;
-
+    @Builder.Default
     @OneToMany(mappedBy = "schoolClass", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
-    List<ClassSubject> classSubjects;
+    List<ClassSubject> classSubjects = new ArrayList<>();
 }

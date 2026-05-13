@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -24,7 +25,8 @@ public class BranchSchool extends BaseEntity {
     String name;
 
     // Relationship with SchoolClass
+    @Builder.Default
     @OneToMany(mappedBy = "branchSchool")
     @JsonIgnore
-    List<SchoolClass> schoolClasses;
+    List<SchoolClass> schoolClasses = new ArrayList<>();
 }

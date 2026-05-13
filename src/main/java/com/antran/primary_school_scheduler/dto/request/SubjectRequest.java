@@ -15,5 +15,4 @@ public class SubjectRequest {
     @Size(min = 1, max = 50, message = "Name must be between 1 and 50 characters")
     String name;
 
-    Boolean isSpecialistSubject;
 }

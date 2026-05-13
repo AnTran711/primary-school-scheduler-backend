@@ -21,7 +21,8 @@ public class TimetableConstraintProvider implements ConstraintProvider {
         return constraintFactory
                 .forEachUniquePair(Lesson.class,
                         Joiners.equal(Lesson::getTimeslot),
-                        Joiners.equal(Lesson::getTeacher))
+                        Joiners.equal(Lesson::getTeacher)) // Sử dụng helper method getTeacher()
+                .filter((l1, l2) -> l1.getTeacher() != null)
                 .penalize(HardSoftScore.ONE_HARD)
                 .asConstraint("Teacher conflict");
     }
@@ -30,8 +31,43 @@ public class TimetableConstraintProvider implements ConstraintProvider {
         return constraintFactory.
                 forEachUniquePair(Lesson.class,
                         Joiners.equal(Lesson::getTimeslot),
-                        Joiners.equal(lesson -> lesson.getClassSubject().getClass()))
+                        Joiners.equal(Lesson::getSchoolClass))
                 .penalize(HardSoftScore.ONE_HARD)
                 .asConstraint("Class conflict");
     }
+
+//    Constraint teacherEligibility(ConstraintFactory constraintFactory) {
+//        return constraintFactory.forEach(ClassSubject.class)
+//                .filter(cs -> cs.getTeacher() != null)
+//                .filter(cs -> !cs.getTeacher().canTeach(cs.getSubject(), cs.getSchoolClass()))
+//                .penalize(HardSoftScore.ONE_HARD)
+//                .asConstraint("Teacher is not eligible to teach this subject in this class");
+//    }
+
+//    Constraint teacherCapacity(ConstraintFactory constraintFactory) {
+//        return constraintFactory.forEach(ClassSubject.class)
+//                .groupBy(ClassSubject::getTeacher, sum(ClassSubject::getLessonsPerWeek))
+//                .filter((teacher, total) -> teacher != null && total != teacher.getNumberOfLessonsPerWeek())
+//                .penalize(HardSoftScore.ONE_HARD)
+//                .asConstraint("Teacher capacity mismatch");
+//    }
+
+//    Constraint correctTeacherType(ConstraintFactory constraintFactory) {
+//        return constraintFactory.forEach(ClassSubject.class)
+//                .filter(cs -> cs.getTeacher() != null)
+//                .filter(cs -> {
+//                    Teacher t = cs.getTeacher();
+//                    // Nếu là môn bộ môn mà giáo viên không phải Specialist
+//                    if (cs.getSubject().getIsSpecialistSubject() && t.getTeacherType() != TeacherType.SPECIALIST) return true;
+//
+//                    // Nếu là giáo viên chủ nhiệm mà đi dạy môn thường của lớp khác
+//                    if (t.getTeacherType() == TeacherType.HOMEROOM && !t.getSchoolClass().equals(cs.getSchoolClass())) return true;
+//
+//                    return false;
+//                })
+//                .penalize(HardSoftScore.ONE_HARD)
+//                .asConstraint("Incorrect teacher type for subject/class");
+//    }
+
+
 }

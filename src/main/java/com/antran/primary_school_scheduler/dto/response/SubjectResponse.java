@@ -11,5 +11,4 @@ import lombok.experimental.FieldDefaults;
 public class SubjectResponse {
     String id;
     String name;
-    Boolean isSpecialistSubject;
 }

@@ -19,13 +19,9 @@ import java.util.List;
 @PlanningSolution
 public class Timetable {
 
-    @ValueRangeProvider
+    @ValueRangeProvider(id = "timeslotRange")
     @ProblemFactCollectionProperty
     List<Timeslot> timeslots;
-
-    @ValueRangeProvider
-    @ProblemFactCollectionProperty
-    List<Teacher> teachers;
 
     @PlanningEntityCollectionProperty
     List<Lesson> lessons;

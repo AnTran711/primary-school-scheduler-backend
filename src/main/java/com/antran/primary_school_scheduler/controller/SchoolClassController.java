@@ -24,6 +24,7 @@ public class SchoolClassController {
     @PostMapping
     ApiResponse<SchoolClassResponse> createSchoolClass(@RequestBody @Valid SchoolClassRequest request) {
         return ApiResponse.<SchoolClassResponse>builder()
+                .message("Tạo lớp học thành công")
                 .data(schoolClassService.createSchoolClass(request))
                 .build();
     }
@@ -45,6 +46,7 @@ public class SchoolClassController {
     @PutMapping("/{schoolClassId}")
     ApiResponse<SchoolClassResponse> updateSchoolClass(@PathVariable String schoolClassId, @RequestBody @Valid SchoolClassRequest request) {
         return ApiResponse.<SchoolClassResponse>builder()
+                .message("Cập nhật lớp học thành công")
                 .data(schoolClassService.updateSchoolClass(schoolClassId, request))
                 .build();
 
@@ -54,6 +56,7 @@ public class SchoolClassController {
     ApiResponse<String> deleteSchoolClass(@PathVariable String schoolClassId) {
         schoolClassService.deleteSchoolClass(schoolClassId);
         return ApiResponse.<String>builder()
+                .message("Xóa lớp học thành công")
                 .data("Deleted school class with id: " + schoolClassId)
                 .build();
     }

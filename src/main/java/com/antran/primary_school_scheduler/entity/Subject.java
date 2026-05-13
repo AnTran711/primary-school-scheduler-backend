@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -23,11 +24,9 @@ public class Subject extends BaseEntity {
     @Column(name = "name", nullable = false)
     String name;
 
-    @Column(name = "specialist_subject", nullable = false)
-    Boolean isSpecialistSubject;
-
     // Relationships
+    @Builder.Default
     @OneToMany(mappedBy = "subject", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
-    List<ClassSubject> classSubjects;
+    List<ClassSubject> classSubjects = new ArrayList<>();
 }

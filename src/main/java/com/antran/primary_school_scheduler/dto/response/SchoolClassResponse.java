@@ -11,10 +11,8 @@ import lombok.experimental.FieldDefaults;
 public class SchoolClassResponse {
     String id;
     String name;
-    String homeroomTeacherId;
-    String homeroomTeacherName;
     String branchSchoolId;
     String branchSchoolName;
-    String gradeId;
-    String gradeName;
+    String homeroomTeacherId;
+    String homeroomTeacherName;
 }

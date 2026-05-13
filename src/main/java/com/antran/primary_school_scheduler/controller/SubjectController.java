@@ -24,6 +24,7 @@ public class SubjectController {
     @PostMapping
     ApiResponse<SubjectResponse> createSubject(@RequestBody @Valid SubjectRequest request) {
         return ApiResponse.<SubjectResponse>builder()
+                .message("Tạo môn học thành công")
                 .data(subjectService.createSubject(request))
                 .build();
     }
@@ -45,6 +46,7 @@ public class SubjectController {
     @PutMapping("/{subjectId}")
     ApiResponse<SubjectResponse> updateSubject(@PathVariable String subjectId, @RequestBody @Valid SubjectRequest request) {
         return ApiResponse.<SubjectResponse>builder()
+                .message("Cập nhật môn học thành công")
                 .data(subjectService.updateSubject(subjectId, request))
                 .build();
 
@@ -54,6 +56,7 @@ public class SubjectController {
     ApiResponse<String> deleteSubject(@PathVariable String subjectId) {
         subjectService.deleteSubject(subjectId);
         return ApiResponse.<String>builder()
+                .message("Xóa môn học thành công")
                 .data("Deleted subject with id: " + subjectId)
                 .build();
     }
