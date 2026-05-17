@@ -7,7 +7,8 @@ import lombok.experimental.FieldDefaults;
 
 import java.time.DayOfWeek;
 
-@Data
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder

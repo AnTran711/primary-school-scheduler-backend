@@ -1,6 +1,7 @@
 package com.antran.primary_school_scheduler.service.impl;
 
 import com.antran.primary_school_scheduler.dto.request.ClassSubjectRequest;
+import com.antran.primary_school_scheduler.dto.request.ClassSubjectUpdateRequest;
 import com.antran.primary_school_scheduler.dto.response.ClassSubjectResponse;
 import com.antran.primary_school_scheduler.entity.ClassSubject;
 import com.antran.primary_school_scheduler.entity.SchoolClass;
@@ -52,41 +53,18 @@ public class ClassSubjectServiceImpl implements ClassSubjectService {
 
     @Override
     @Transactional(readOnly = true)
-    public ClassSubjectResponse getClassSubject(String id) {
-        var classSubject = classSubjectRepository.findById(id)
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Class subject not found"));
-
-        return classSubjectMapper.toClassSubjectResponse(classSubject);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<ClassSubjectResponse> getClassSubjects() {
+    public List<ClassSubjectResponse> getClassSubjectsByClassId(String schoolClassId) {
         String tenantId = SecurityUtils.getCurrentUserId();
-        return classSubjectMapper.toClassSubjectResponseList(classSubjectRepository.findAllByTenantId(tenantId));
+        return classSubjectMapper.toClassSubjectResponseList(classSubjectRepository.findAllByTenantIdAndSchoolClassId(tenantId, schoolClassId));
     }
 
     @Override
     @Transactional
-    public ClassSubjectResponse updateClassSubject(String id, ClassSubjectRequest request) {
+    public ClassSubjectResponse updateClassSubject(String id, ClassSubjectUpdateRequest request) {
         ClassSubject classSubject = classSubjectRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Class subject not found"));
 
-        classSubjectMapper.updateClassSubject(classSubject, request);
-
-        if (!classSubject.getSchoolClass().getId().equals(request.getSchoolClassId())) {
-            SchoolClass newSchoolClass = schoolClassRepository.findById(request.getSchoolClassId())
-                    .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "School class not found"));
-
-            classSubject.setSchoolClass(newSchoolClass);
-        }
-
-        if (!classSubject.getSubject().getId().equals(request.getSubjectId())) {
-            Subject newSubject = subjectRepository.findById(request.getSubjectId())
-                    .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Subject not found"));
-
-            classSubject.setSubject(newSubject);
-        }
+        classSubject.setLessonsPerWeek(request.getLessonsPerWeek());
 
         return classSubjectMapper.toClassSubjectResponse(classSubjectRepository.save(classSubject));
     }

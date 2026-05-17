@@ -1,6 +1,7 @@
 package com.antran.primary_school_scheduler.controller;
 
 import com.antran.primary_school_scheduler.dto.request.ClassSubjectRequest;
+import com.antran.primary_school_scheduler.dto.request.ClassSubjectUpdateRequest;
 import com.antran.primary_school_scheduler.dto.response.ApiResponse;
 import com.antran.primary_school_scheduler.dto.response.ClassSubjectResponse;
 import com.antran.primary_school_scheduler.service.ClassSubjectService;
@@ -24,27 +25,22 @@ public class ClassSubjectController {
     @PostMapping
     ApiResponse<ClassSubjectResponse> createClassSubject(@RequestBody @Valid ClassSubjectRequest request) {
         return ApiResponse.<ClassSubjectResponse>builder()
+                .message("Tạo môn học cho lớp thành công")
                 .data(classSubjectService.createClassSubject(request))
                 .build();
     }
 
-    @GetMapping("/{classSubjectId}")
-    ApiResponse<ClassSubjectResponse> getClassSubject(@PathVariable String classSubjectId) {
-        return ApiResponse.<ClassSubjectResponse>builder()
-                .data(classSubjectService.getClassSubject(classSubjectId))
-                .build();
-    }
-
     @GetMapping
-    ApiResponse<List<ClassSubjectResponse>> getClassSubjects() {
+    ApiResponse<List<ClassSubjectResponse>> getClassSubjectsByClassId(@RequestParam String schoolClassId) {
         return ApiResponse.<List<ClassSubjectResponse>>builder()
-                .data(classSubjectService.getClassSubjects())
+                .data(classSubjectService.getClassSubjectsByClassId(schoolClassId))
                 .build();
     }
 
     @PutMapping("/{classSubjectId}")
-    ApiResponse<ClassSubjectResponse> updateClassSubject(@PathVariable String classSubjectId, @RequestBody @Valid ClassSubjectRequest request) {
+    ApiResponse<ClassSubjectResponse> updateClassSubject(@PathVariable String classSubjectId, @RequestBody @Valid ClassSubjectUpdateRequest request) {
         return ApiResponse.<ClassSubjectResponse>builder()
+                .message("Cập nhật thông tin môn học cho lớp thành công")
                 .data(classSubjectService.updateClassSubject(classSubjectId, request))
                 .build();
 
@@ -54,6 +50,7 @@ public class ClassSubjectController {
     ApiResponse<String> deleteClassSubject(@PathVariable String classSubjectId) {
         classSubjectService.deleteClassSubject(classSubjectId);
         return ApiResponse.<String>builder()
+                .message("Xóa môn học cho lớp thành công")
                 .data("Deleted class subject with id: " + classSubjectId)
                 .build();
     }

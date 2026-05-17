@@ -8,5 +8,5 @@ import java.util.List;
 
 @Repository
 public interface ClassSubjectRepository extends JpaRepository<ClassSubject, String> {
-    List<ClassSubject> findAllByTenantId(String tenantId);
+    List<ClassSubject> findAllByTenantIdAndSchoolClassId(String tenantId, String schoolClassId);
 }

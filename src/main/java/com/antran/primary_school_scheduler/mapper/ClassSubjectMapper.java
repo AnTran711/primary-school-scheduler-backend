@@ -26,9 +26,4 @@ public interface ClassSubjectMapper {
 
 
     List<ClassSubjectResponse> toClassSubjectResponseList(List<ClassSubject> classSubjects);
-
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "schoolClass", ignore = true)
-    @Mapping(target = "subject", ignore = true)
-    void updateClassSubject(@MappingTarget ClassSubject classSubject, ClassSubjectRequest request);
 }
