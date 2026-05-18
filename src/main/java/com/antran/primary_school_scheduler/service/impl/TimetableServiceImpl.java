@@ -7,9 +7,6 @@ import com.antran.primary_school_scheduler.dto.response.TimetableResponse;
 import com.antran.primary_school_scheduler.entity.*;
 import com.antran.primary_school_scheduler.mapper.TimeslotMapper;
 import com.antran.primary_school_scheduler.mapper.TimetableMapper;
-import com.antran.primary_school_scheduler.repository.ClassSubjectRepository;
-import com.antran.primary_school_scheduler.repository.TeacherRepository;
-import com.antran.primary_school_scheduler.repository.TimeslotRepository;
 import com.antran.primary_school_scheduler.service.TimetableService;
 import com.antran.primary_school_scheduler.util.SecurityUtils;
 import lombok.AccessLevel;
@@ -29,9 +26,9 @@ import java.util.concurrent.ExecutionException;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class TimetableServiceImpl implements TimetableService {
-    TimeslotRepository timeslotRepository;
     TimetableMapper timetableMapper;
     SolverManager<Timetable, UUID> solverManager;
+    TimeslotMapper timeslotMapper;
 
     @Override
     @Transactional
@@ -56,7 +53,7 @@ public class TimetableServiceImpl implements TimetableService {
         String tenantId = SecurityUtils.getCurrentUserId();
 
         // Get timeslots
-        List<Timeslot> timeslots = timeslotRepository.findAllByTenantId(tenantId);
+        List<Timeslot> timeslots = timeslotMapper.toTimeslotList(request.getTimeslots());
 
         // Get lessons
         List<Lesson> lessons = new ArrayList<>();

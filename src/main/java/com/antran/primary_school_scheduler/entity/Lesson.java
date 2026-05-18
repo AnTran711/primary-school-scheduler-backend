@@ -34,11 +34,9 @@ public class Lesson extends BaseEntity {
     Teacher teacher;
 
     // Planning variables
-    @ManyToOne
-    @JoinColumn(name = "timeslot_id")
+    @Transient
     @PlanningVariable(valueRangeProviderRefs = "timeslotRange")
     Timeslot timeslot;
-
 
     // Helper method để viết constraint dễ hơn
     public SchoolClass getSchoolClass() {
