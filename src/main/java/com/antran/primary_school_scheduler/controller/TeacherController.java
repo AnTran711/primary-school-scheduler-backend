@@ -29,13 +29,6 @@ public class TeacherController {
                 .build();
     }
 
-    @GetMapping("/{teacherId}")
-    ApiResponse<TeacherResponse> getTeacher(@PathVariable String teacherId) {
-        return ApiResponse.<TeacherResponse>builder()
-                .data(teacherService.getTeacher(teacherId))
-                .build();
-    }
-
     @GetMapping
     ApiResponse<List<TeacherResponse>> getTeachers() {
         return ApiResponse.<List<TeacherResponse>>builder()

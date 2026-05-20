@@ -52,15 +52,6 @@ public class SchoolClassServiceImpl implements SchoolClassService {
 
     @Override
     @Transactional(readOnly = true)
-    public SchoolClassResponse getSchoolClass(String id) {
-        var schoolClass = schoolClassRepository.findById(id)
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "School class not found"));
-
-        return schoolClassMapper.toSchoolClassResponse(schoolClass);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<SchoolClassResponse> getSchoolClasses() {
         String tenantId = SecurityUtils.getCurrentUserId();
         return schoolClassMapper.toSchoolClassResponseList(schoolClassRepository.findAllByTenantId(tenantId));

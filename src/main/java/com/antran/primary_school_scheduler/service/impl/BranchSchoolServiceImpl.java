@@ -36,15 +36,6 @@ public class BranchSchoolServiceImpl implements BranchSchoolService {
 
     @Override
     @Transactional(readOnly = true)
-    public BranchSchoolResponse getBranchSchool(String id) {
-        var branchSchool = branchSchoolRepository.findById(id)
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Branch school not found"));
-
-        return branchSchoolMapper.toBranchSchoolResponse(branchSchool);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<BranchSchoolResponse> getBranchSchools() {
         String tenantId = SecurityUtils.getCurrentUserId();
         return branchSchoolMapper.toBranchSchoolResponseList(branchSchoolRepository.findAllByTenantId(tenantId));

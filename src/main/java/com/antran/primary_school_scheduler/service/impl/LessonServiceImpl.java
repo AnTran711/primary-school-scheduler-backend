@@ -1,0 +1,92 @@
+package com.antran.primary_school_scheduler.service.impl;
+
+import com.antran.primary_school_scheduler.dto.request.LessonAssignmentRequest;
+import com.antran.primary_school_scheduler.dto.request.TeacherAssignmentRequest;
+import com.antran.primary_school_scheduler.dto.response.LessonAssignmentResponse;
+import com.antran.primary_school_scheduler.dto.response.TeacherAssigmentResponse;
+import com.antran.primary_school_scheduler.entity.ClassSubject;
+import com.antran.primary_school_scheduler.entity.Lesson;
+import com.antran.primary_school_scheduler.entity.Teacher;
+import com.antran.primary_school_scheduler.exception.AppException;
+import com.antran.primary_school_scheduler.mapper.LessonMapper;
+import com.antran.primary_school_scheduler.repository.ClassSubjectRepository;
+import com.antran.primary_school_scheduler.repository.LessonRepository;
+import com.antran.primary_school_scheduler.repository.TeacherRepository;
+import com.antran.primary_school_scheduler.service.LessonService;
+import com.antran.primary_school_scheduler.util.SecurityUtils;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class LessonServiceImpl implements LessonService {
+    ClassSubjectRepository classSubjectRepository;
+    TeacherRepository teacherRepository;
+    LessonRepository lessonRepository;
+    LessonMapper lessonMapper;
+
+    @Override
+    @Transactional
+    public String saveLessonAssignments(LessonAssignmentRequest request) {
+        String tenantId = SecurityUtils.getCurrentUserId();
+
+        ClassSubject classSubject = classSubjectRepository.findById(request.getClassSubjectId())
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Class subject not found"));
+
+        // Validate tổng lessonCount phải bằng lessonPerWeek của classSubject
+        int totalLessonCount = request.getAssignments().stream()
+                .mapToInt(TeacherAssignmentRequest::getLessonCount)
+                .sum();
+
+        if (totalLessonCount != classSubject.getLessonsPerWeek()) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "Tổng số tiết (" + totalLessonCount + ") không khớp với số tiết của môn học ("
+                    + classSubject.getLessonsPerWeek() + ")");
+        }
+
+        // Xóa tất cả phân công cũ của classSubject trước khi lưu mới
+        lessonRepository.deleteAllByTenantIdAndClassSubjectId(tenantId, request.getClassSubjectId());
+
+        // Build tất cả Lesson rồi saveAll để tối ưu performance
+        List<Lesson> lessons = new ArrayList<>();
+
+        for (var assignment : request.getAssignments()) {
+            Teacher teacher = teacherRepository.findById(assignment.getTeacherId())
+                    .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Teacher not found"));
+
+            lessons.add(Lesson.builder()
+                    .classSubject(classSubject)
+                    .teacher(teacher)
+                    .lessonCount(assignment.getLessonCount())
+                    .build());
+        }
+
+        lessonRepository.saveAll(lessons);
+
+        return "Lesson assignments have saved successfully";
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public LessonAssignmentResponse getLessonsByClassSubject(String classSubjectId) {
+        String tenantId = SecurityUtils.getCurrentUserId();
+
+        List<Lesson> lessons = lessonRepository.findAllByTenantIdAndClassSubjectId(tenantId, classSubjectId);
+
+        List<TeacherAssigmentResponse> assignments = lessonMapper.toTeacherAssignmentResponseList(lessons);
+
+        return LessonAssignmentResponse.builder()
+                .classSubjectId(classSubjectId)
+                .assignments(assignments)
+                .build();
+    }
+}

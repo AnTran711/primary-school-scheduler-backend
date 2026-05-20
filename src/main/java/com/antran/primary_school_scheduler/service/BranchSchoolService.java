@@ -9,7 +9,6 @@ import java.util.List;
 
 public interface BranchSchoolService {
     BranchSchoolResponse createBranchSchool(BranchSchoolRequest request);
-    BranchSchoolResponse getBranchSchool(String id);
     List<BranchSchoolResponse> getBranchSchools();
     BranchSchoolResponse updateBranchSchool(String id, BranchSchoolRequest request);
     void deleteBranchSchool(String id);

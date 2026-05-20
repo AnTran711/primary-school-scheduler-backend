@@ -36,15 +36,6 @@ public class SubjectServiceImpl implements SubjectService {
 
     @Override
     @Transactional(readOnly = true)
-    public SubjectResponse getSubject(String id) {
-        var subject = subjectRepository.findById(id)
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Subject not found"));
-
-        return subjectMapper.toSubjectResponse(subject);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<SubjectResponse> getSubjects() {
         String tenantId = SecurityUtils.getCurrentUserId();
         return subjectMapper.toSubjectResponseList(subjectRepository.findAllByTenantId(tenantId));

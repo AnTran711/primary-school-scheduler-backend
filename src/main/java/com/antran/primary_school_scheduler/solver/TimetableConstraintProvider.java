@@ -5,7 +5,7 @@ import ai.timefold.solver.core.api.score.stream.Constraint;
 import ai.timefold.solver.core.api.score.stream.ConstraintFactory;
 import ai.timefold.solver.core.api.score.stream.ConstraintProvider;
 import ai.timefold.solver.core.api.score.stream.Joiners;
-import com.antran.primary_school_scheduler.entity.Lesson;
+import com.antran.primary_school_scheduler.entity.LessonTimetable;
 import org.jspecify.annotations.NonNull;
 
 public class TimetableConstraintProvider implements ConstraintProvider {
@@ -19,9 +19,9 @@ public class TimetableConstraintProvider implements ConstraintProvider {
 
     Constraint teacherConflict(ConstraintFactory constraintFactory) {
         return constraintFactory
-                .forEachUniquePair(Lesson.class,
-                        Joiners.equal(Lesson::getTimeslot),
-                        Joiners.equal(Lesson::getTeacher)) // Sử dụng helper method getTeacher()
+                .forEachUniquePair(LessonTimetable.class,
+                        Joiners.equal(LessonTimetable::getTimeslot),
+                        Joiners.equal(LessonTimetable::getTeacher)) // Sử dụng helper method getTeacher()
                 .filter((l1, l2) -> l1.getTeacher() != null)
                 .penalize(HardSoftScore.ONE_HARD)
                 .asConstraint("Teacher conflict");
@@ -29,9 +29,9 @@ public class TimetableConstraintProvider implements ConstraintProvider {
 
     Constraint classConflict(ConstraintFactory constraintFactory) {
         return constraintFactory.
-                forEachUniquePair(Lesson.class,
-                        Joiners.equal(Lesson::getTimeslot),
-                        Joiners.equal(Lesson::getSchoolClass))
+                forEachUniquePair(LessonTimetable.class,
+                        Joiners.equal(LessonTimetable::getTimeslot),
+                        Joiners.equal(LessonTimetable::getSchoolClass))
                 .penalize(HardSoftScore.ONE_HARD)
                 .asConstraint("Class conflict");
     }

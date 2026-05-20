@@ -1,11 +1,10 @@
 package com.antran.primary_school_scheduler.entity;
 
-import ai.timefold.solver.core.api.domain.entity.PlanningEntity;
-import ai.timefold.solver.core.api.domain.lookup.PlanningId;
-import ai.timefold.solver.core.api.domain.variable.PlanningVariable;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 @Getter
 @Setter
@@ -13,33 +12,26 @@ import lombok.experimental.FieldDefaults;
 @NoArgsConstructor
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@PlanningEntity
 @Entity
 @Table(name = "lessons")
 public class Lesson extends BaseEntity {
 
     @Id
-    @PlanningId
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", updatable = false, nullable = false)
     String id;
 
+    @Column(name = "lesson_count", nullable = false)
+    int lessonCount;
+
     // Relationships
     @ManyToOne
     @JoinColumn(name = "class_subject_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
     ClassSubject classSubject;
 
     @ManyToOne
     @JoinColumn(name = "teacher_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
     Teacher teacher;
-
-    // Planning variables
-    @Transient
-    @PlanningVariable(valueRangeProviderRefs = "timeslotRange")
-    Timeslot timeslot;
-
-    // Helper method để viết constraint dễ hơn
-    public SchoolClass getSchoolClass() {
-        return classSubject != null ? classSubject.getSchoolClass() : null;
-    }
 }

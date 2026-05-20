@@ -29,13 +29,6 @@ public class SchoolClassController {
                 .build();
     }
 
-    @GetMapping("/{schoolClassId}")
-    ApiResponse<SchoolClassResponse> getSchoolClass(@PathVariable String schoolClassId) {
-        return ApiResponse.<SchoolClassResponse>builder()
-                .data(schoolClassService.getSchoolClass(schoolClassId))
-                .build();
-    }
-
     @GetMapping
     ApiResponse<List<SchoolClassResponse>> getSchoolClasses() {
         return ApiResponse.<List<SchoolClassResponse>>builder()

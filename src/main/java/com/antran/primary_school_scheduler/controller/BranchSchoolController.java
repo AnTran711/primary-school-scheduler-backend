@@ -29,13 +29,6 @@ public class BranchSchoolController {
                 .build();
     }
 
-    @GetMapping("/{branchSchoolId}")
-    ApiResponse<BranchSchoolResponse> getBranchSchool(@PathVariable String branchSchoolId) {
-        return ApiResponse.<BranchSchoolResponse>builder()
-                .data(branchSchoolService.getBranchSchool(branchSchoolId))
-                .build();
-    }
-
     @GetMapping
     ApiResponse<List<BranchSchoolResponse>> getBranchSchools() {
         return ApiResponse.<List<BranchSchoolResponse>>builder()

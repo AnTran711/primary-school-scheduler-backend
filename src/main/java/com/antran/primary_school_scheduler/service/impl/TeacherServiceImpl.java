@@ -39,15 +39,6 @@ public class TeacherServiceImpl implements TeacherService {
 
     @Override
     @Transactional(readOnly = true)
-    public TeacherResponse getTeacher(String id) {
-        var teacher = teacherRepository.findById(id)
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Không tìm thấy giáo viên với id: " + id));
-
-        return teacherMapper.toTeacherResponse(teacher);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<TeacherResponse> getTeachers() {
         String tenantId = SecurityUtils.getCurrentUserId();
         return teacherMapper.toTeacherResponseList(teacherRepository.findAllByTenantId(tenantId));

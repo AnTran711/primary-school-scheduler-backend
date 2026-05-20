@@ -29,13 +29,6 @@ public class SubjectController {
                 .build();
     }
 
-    @GetMapping("/{subjectId}")
-    ApiResponse<SubjectResponse> getSubject(@PathVariable String subjectId) {
-        return ApiResponse.<SubjectResponse>builder()
-                .data(subjectService.getSubject(subjectId))
-                .build();
-    }
-
     @GetMapping
     ApiResponse<List<SubjectResponse>> getSubjects() {
         return ApiResponse.<List<SubjectResponse>>builder()
