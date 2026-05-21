@@ -1,10 +1,12 @@
 package com.antran.primary_school_scheduler.service.impl;
 
 import com.antran.primary_school_scheduler.dto.request.TeacherRequest;
+import com.antran.primary_school_scheduler.dto.response.TeacherAvailabilityResponse;
 import com.antran.primary_school_scheduler.dto.response.TeacherResponse;
 import com.antran.primary_school_scheduler.entity.Teacher;
 import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.TeacherMapper;
+import com.antran.primary_school_scheduler.repository.LessonRepository;
 import com.antran.primary_school_scheduler.repository.SubjectRepository;
 import com.antran.primary_school_scheduler.repository.TeacherRepository;
 import com.antran.primary_school_scheduler.service.TeacherService;
@@ -26,6 +28,7 @@ import java.util.List;
 public class TeacherServiceImpl implements TeacherService {
     TeacherRepository teacherRepository;
     TeacherMapper teacherMapper;
+    LessonRepository lessonRepository;
 
     @Override
     @Transactional
@@ -42,6 +45,20 @@ public class TeacherServiceImpl implements TeacherService {
     public List<TeacherResponse> getTeachers() {
         String tenantId = SecurityUtils.getCurrentUserId();
         return teacherMapper.toTeacherResponseList(teacherRepository.findAllByTenantId(tenantId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TeacherAvailabilityResponse> getTeacherWorkload() {
+        String tenantId = SecurityUtils.getCurrentUserId();
+        return lessonRepository.findTeacherWorkload(tenantId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TeacherAvailabilityResponse> getTeacherAvailability(String classSubjectId) {
+        String tenantId = SecurityUtils.getCurrentUserId();
+        return lessonRepository.findTeacherAvailability(tenantId, classSubjectId);
     }
 
     @Override

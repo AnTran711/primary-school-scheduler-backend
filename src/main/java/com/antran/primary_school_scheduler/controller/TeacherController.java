@@ -2,6 +2,7 @@ package com.antran.primary_school_scheduler.controller;
 
 import com.antran.primary_school_scheduler.dto.request.TeacherRequest;
 import com.antran.primary_school_scheduler.dto.response.ApiResponse;
+import com.antran.primary_school_scheduler.dto.response.TeacherAvailabilityResponse;
 import com.antran.primary_school_scheduler.dto.response.TeacherResponse;
 import com.antran.primary_school_scheduler.service.TeacherService;
 import jakarta.validation.Valid;
@@ -33,6 +34,20 @@ public class TeacherController {
     ApiResponse<List<TeacherResponse>> getTeachers() {
         return ApiResponse.<List<TeacherResponse>>builder()
                 .data(teacherService.getTeachers())
+                .build();
+    }
+
+    @GetMapping("/workload")
+    ApiResponse<List<TeacherAvailabilityResponse>> getTeacherWorkload() {
+        return ApiResponse.<List<TeacherAvailabilityResponse>>builder()
+                .data(teacherService.getTeacherWorkload())
+                .build();
+    }
+
+    @GetMapping("/availability")
+    ApiResponse<List<TeacherAvailabilityResponse>> getTeacherAvailability(@RequestParam String classSubjectId) {
+        return ApiResponse.<List<TeacherAvailabilityResponse>>builder()
+                .data(teacherService.getTeacherAvailability(classSubjectId))
                 .build();
     }
 

@@ -1,5 +1,6 @@
 package com.antran.primary_school_scheduler.repository;
 
+import com.antran.primary_school_scheduler.dto.response.TeacherAvailabilityResponse;
 import com.antran.primary_school_scheduler.entity.Lesson;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -18,5 +19,50 @@ public interface LessonRepository extends JpaRepository<Lesson, String> {
     void deleteAllByTenantIdAndClassSubjectId(
             @Param("tenantId") String tenantId,
             @Param("classSubjectId") String classSubjectId
+    );
+
+    @Query("""
+        SELECT COALESCE(SUM(l.lessonCount), 0)
+        FROM Lesson l
+        WHERE l.tenantId = :tenantId
+          AND l.teacher.id = :teacherId
+          AND l.classSubject.id != :excludeClassSubjectId
+    """)
+    int sumLessonCountByTeacher(
+            @Param("tenantId") String tenantId,
+            @Param("teacherId") String teacherId,
+            @Param("excludeClassSubjectId") String excludeClassSubjectId
+    );
+
+    @Query("""
+        SELECT new com.antran.primary_school_scheduler.dto.response.TeacherAvailabilityResponse(
+            t.id, t.name, t.numberOfLessonsPerWeek, COALESCE(SUM(l.lessonCount), 0)
+        )
+        FROM Teacher t
+        LEFT JOIN Lesson l
+            ON l.teacher.id = t.id
+            AND l.tenantId = :tenantId
+        WHERE t.tenantId = :tenantId
+        GROUP BY t.id, t.name, t.numberOfLessonsPerWeek
+        ORDER BY t.name
+    """)
+    List<TeacherAvailabilityResponse> findTeacherWorkload(@Param("tenantId") String tenantId);
+
+    @Query("""
+        SELECT new com.antran.primary_school_scheduler.dto.response.TeacherAvailabilityResponse(
+            t.id, t.name, t.numberOfLessonsPerWeek, COALESCE(SUM(l.lessonCount), 0)
+        )
+        FROM Teacher t
+        LEFT JOIN Lesson l
+            ON l.teacher.id = t.id
+            AND l.tenantId = :tenantId
+            AND l.classSubject.id != :excludeClassSubjectId
+        WHERE t.tenantId = :tenantId
+        GROUP BY t.id, t.name, t.numberOfLessonsPerWeek
+        ORDER BY t.name
+    """)
+    List<TeacherAvailabilityResponse> findTeacherAvailability(
+            @Param("tenantId") String tenantId,
+            @Param("excludeClassSubjectId") String excludeClassSubjectId
     );
 }

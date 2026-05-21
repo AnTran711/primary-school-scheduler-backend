@@ -63,6 +63,23 @@ public class LessonServiceImpl implements LessonService {
             Teacher teacher = teacherRepository.findById(assignment.getTeacherId())
                     .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Teacher not found"));
 
+            // Tổng tiết hiện tại của giáo viên (không tính ClassSubject đang xử lý)
+            int currentTotal = lessonRepository.sumLessonCountByTeacher(
+                    tenantId,
+                    assignment.getTeacherId(),
+                    request.getClassSubjectId()
+            );
+
+            int newTotal = currentTotal + assignment.getLessonCount();
+
+            if (newTotal > teacher.getNumberOfLessonsPerWeek()) {
+                throw new AppException(
+                        HttpStatus.BAD_REQUEST,
+                        "Giáo viên " + teacher.getName() + " vượt quá số tiết cho phép: "
+                                + newTotal + "/" + teacher.getNumberOfLessonsPerWeek() + " tiết/tuần"
+                );
+            }
+
             lessons.add(Lesson.builder()
                     .classSubject(classSubject)
                     .teacher(teacher)
