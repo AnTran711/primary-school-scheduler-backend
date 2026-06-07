@@ -2,23 +2,26 @@ package com.antran.primary_school_scheduler.service.impl;
 
 import ai.timefold.solver.core.api.solver.SolverJob;
 import ai.timefold.solver.core.api.solver.SolverManager;
+import com.antran.primary_school_scheduler.dto.request.PinnedItemRequest;
 import com.antran.primary_school_scheduler.dto.request.TimetableRequest;
-import com.antran.primary_school_scheduler.dto.response.TimetableResponse;
 import com.antran.primary_school_scheduler.entity.*;
+import com.antran.primary_school_scheduler.enums.SolveStatus;
+import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.TimeslotMapper;
 import com.antran.primary_school_scheduler.mapper.TimetableMapper;
+import com.antran.primary_school_scheduler.repository.LessonRepository;
 import com.antran.primary_school_scheduler.service.TimetableService;
 import com.antran.primary_school_scheduler.util.SecurityUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 
 @Slf4j
@@ -29,39 +32,113 @@ public class TimetableServiceImpl implements TimetableService {
     TimetableMapper timetableMapper;
     SolverManager<Timetable, UUID> solverManager;
     TimeslotMapper timeslotMapper;
+    LessonRepository lessonRepository;
+
+    // Lưu job trong memory (có thể dùng Redis nếu cần scale)
+    Map<String, TimetableJob> jobStore = new ConcurrentHashMap<>();
 
     @Override
-    @Transactional
-    public TimetableResponse solveTimetable(TimetableRequest request) {
-        Timetable problem = generateInitialTimetable(request);
-
-        UUID problemId = UUID.randomUUID();
-
-        SolverJob<Timetable, UUID> solverJob = solverManager.solve(problemId, problem);
-
-        Timetable solution;
-        try {
-            solution = solverJob.getFinalBestSolution();
-        } catch (InterruptedException | ExecutionException e) {
-            throw new IllegalStateException("Solving failed.", e);
-        }
-
-        return timetableMapper.toTimetableResponse(solution);
-    }
-
-    private Timetable generateInitialTimetable(TimetableRequest request) {
+    public String startSolving(TimetableRequest request) {
+        String jobId = UUID.randomUUID().toString();
         String tenantId = SecurityUtils.getCurrentUserId();
 
+        // Tạo job với status PENDING
+        jobStore.put(jobId, TimetableJob.builder()
+                .jobId(jobId)
+                .status(SolveStatus.PENDING)
+                .build());
+
+        // Chạy async để tránh block request
+        CompletableFuture.runAsync(() -> solve(jobId, tenantId, request));
+
+        return jobId;
+    }
+
+    private void solve(String jobId, String tenantId, TimetableRequest request) {
+        jobStore.get(jobId).setStatus(SolveStatus.SOLVING);
+
+        Timetable solution;
+
+        try {
+            Timetable problem = generateInitialTimetable(tenantId, request);
+
+            UUID problemId = UUID.randomUUID();
+
+            SolverJob<Timetable, UUID> solverJob = solverManager.solve(problemId, problem);
+
+            solution = solverJob.getFinalBestSolution();
+
+            // Cập nhật job với kết quả
+            TimetableJob job = jobStore.get(jobId);
+            job.setStatus(SolveStatus.DONE);
+            job.setResult(timetableMapper.toTimetableResponse(solution));
+
+        } catch (InterruptedException | ExecutionException e) {
+            TimetableJob job = jobStore.get(jobId);
+            job.setStatus(SolveStatus.FAILED);
+            job.setErrorMessage("Tạo thời khóa biểu thất bại, vui lòng thử lại.");
+        }
+    }
+
+    private Timetable generateInitialTimetable(String tenantId, TimetableRequest request) {
         // Get timeslots
         List<Timeslot> timeslots = timeslotMapper.toTimeslotList(request.getTimeslots());
 
         // Get lessons
-        List<Lesson> lessons = new ArrayList<>();
+        List<Lesson> lessons = lessonRepository.findAllByTenantId(tenantId);
 
+        // Create lesson timetables
+        List<LessonTimetable> lessonTimetables = buildLessonTimetables(lessons, request.getPinnedItems());
 
         return Timetable.builder()
                 .timeslots(timeslots)
-                .lessons(lessons)
+                .lessons(lessonTimetables)
                 .build();
+    }
+
+    private List<LessonTimetable> buildLessonTimetables(List<Lesson> lessons, List<PinnedItemRequest> pinnedItems) {
+        List<LessonTimetable> result = new ArrayList<>();
+
+        // Group pinnedItems theo classSubjectId + teacherId
+        // Vì 1 cặp (classSubjectId, teacherId) có thể có nhiều tiết được ghim
+        Map<String, Queue<Timeslot>> pinnedMap = new HashMap<>();
+
+        for (PinnedItemRequest pinned: pinnedItems) {
+            String key = pinned.getClassSubjectId() + "_" + pinned.getTeacherId();
+            pinnedMap
+                    .computeIfAbsent(key, k -> new LinkedList<>())
+                    .add(timeslotMapper.toTimeslot(pinned.getTimeslot()));
+        }
+
+        for (Lesson lesson: lessons) {
+            String key = lesson.getClassSubject().getId() + "_" + lesson.getTeacher().getId();
+            Queue<Timeslot> pinnedTimeslots = pinnedMap.getOrDefault(key, new LinkedList<>());
+
+            for (int i = 0; i < lesson.getLessonCount(); i++) {
+                // Nếu còn timeslot được ghim → gán vào, đánh dấu isPinned = true
+                // Ngược lại → để timeslot = null, isPinned = false
+                boolean hasPinned = !pinnedTimeslots.isEmpty();
+                Timeslot pinnedTimeslot = hasPinned ? pinnedTimeslots.poll() : null;
+
+                result.add(LessonTimetable.builder()
+                        .classSubject(lesson.getClassSubject())
+                        .teacher(lesson.getTeacher())
+                        .timeslot(pinnedTimeslot)
+                        .pinned(hasPinned)
+                        .build());
+            }
+        }
+
+        return result;
+    }
+
+    @Override
+    public TimetableJob getJobStatus(String jobId) {
+        TimetableJob job = jobStore.get(jobId);
+        if (job == null) {
+            throw new AppException(HttpStatus.NOT_FOUND, "Job ID không tồn tại.");
+        }
+
+        return job;
     }
 }

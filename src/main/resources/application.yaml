@@ -24,3 +24,8 @@ spring:
 
 jwt:
   signer-key: ${JWT_SIGNER_KEY}
+
+timefold:
+  solver:
+    termination:
+      best-score-limit: "0hard/*soft"

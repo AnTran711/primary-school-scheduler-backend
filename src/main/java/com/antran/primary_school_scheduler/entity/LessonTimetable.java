@@ -1,6 +1,7 @@
 package com.antran.primary_school_scheduler.entity;
 
 import ai.timefold.solver.core.api.domain.entity.PlanningEntity;
+import ai.timefold.solver.core.api.domain.entity.PlanningPin;
 import ai.timefold.solver.core.api.domain.lookup.PlanningId;
 import ai.timefold.solver.core.api.domain.variable.PlanningVariable;
 import lombok.*;
@@ -23,6 +24,9 @@ public class LessonTimetable {
 
     @PlanningVariable(valueRangeProviderRefs = "timeslotRange")
     Timeslot timeslot;
+
+    @PlanningPin
+    boolean pinned; // Dùng để đánh dấu nếu lesson này đã được gán trước đó, không được thay đổi trong quá trình giải quyết
 
     // Helper method để viết constraint dễ hơn
     public SchoolClass getSchoolClass() {

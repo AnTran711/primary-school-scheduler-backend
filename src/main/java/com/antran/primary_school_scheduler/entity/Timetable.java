@@ -25,7 +25,7 @@ public class Timetable {
     List<Timeslot> timeslots;
 
     @PlanningEntityCollectionProperty
-    List<Lesson> lessons;
+    List<LessonTimetable> lessons;
 
     @PlanningScore
     HardSoftScore score;

@@ -15,4 +15,6 @@ import java.util.List;
 public class TimetableRequest {
     @Valid
     List<TimeslotRequest> timeslots;
+    @Valid
+    List<PinnedItemRequest> pinnedItems;
 }

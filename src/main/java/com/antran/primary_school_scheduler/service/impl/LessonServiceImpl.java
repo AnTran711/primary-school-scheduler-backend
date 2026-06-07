@@ -3,6 +3,7 @@ package com.antran.primary_school_scheduler.service.impl;
 import com.antran.primary_school_scheduler.dto.request.LessonAssignmentRequest;
 import com.antran.primary_school_scheduler.dto.request.TeacherAssignmentRequest;
 import com.antran.primary_school_scheduler.dto.response.LessonAssignmentResponse;
+import com.antran.primary_school_scheduler.dto.response.LessonOverviewResponse;
 import com.antran.primary_school_scheduler.dto.response.TeacherAssigmentResponse;
 import com.antran.primary_school_scheduler.entity.ClassSubject;
 import com.antran.primary_school_scheduler.entity.Lesson;
@@ -94,7 +95,7 @@ public class LessonServiceImpl implements LessonService {
 
     @Override
     @Transactional(readOnly = true)
-    public LessonAssignmentResponse getLessonsByClassSubject(String classSubjectId) {
+    public LessonAssignmentResponse getLessonsAssignmentByClassSubject(String classSubjectId) {
         String tenantId = SecurityUtils.getCurrentUserId();
 
         List<Lesson> lessons = lessonRepository.findAllByTenantIdAndClassSubjectId(tenantId, classSubjectId);
@@ -105,5 +106,15 @@ public class LessonServiceImpl implements LessonService {
                 .classSubjectId(classSubjectId)
                 .assignments(assignments)
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<LessonOverviewResponse> getLessonsOverviewBySchoolClass(String schoolClassId) {
+        String tenantId = SecurityUtils.getCurrentUserId();
+
+        List<Lesson> lessons = lessonRepository.findAllByTenantIdAndClassSubject_SchoolClassId(tenantId, schoolClassId);
+
+        return lessonMapper.toLessonOverviewResponseList(lessons);
     }
 }

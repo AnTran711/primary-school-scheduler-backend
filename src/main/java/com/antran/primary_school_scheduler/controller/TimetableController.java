@@ -3,15 +3,15 @@ package com.antran.primary_school_scheduler.controller;
 import com.antran.primary_school_scheduler.dto.request.TimetableRequest;
 import com.antran.primary_school_scheduler.dto.response.ApiResponse;
 import com.antran.primary_school_scheduler.dto.response.TimetableResponse;
+import com.antran.primary_school_scheduler.entity.TimetableJob;
 import com.antran.primary_school_scheduler.service.TimetableService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/timetable")
@@ -20,10 +20,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class TimetableController {
     TimetableService timetableService;
 
-    @PostMapping
-    ApiResponse<TimetableResponse> solveTimetable(@RequestBody @Valid TimetableRequest request) {
-        return ApiResponse.<TimetableResponse>builder()
-                .data(timetableService.solveTimetable(request))
+    @PostMapping("/solve")
+    ApiResponse<Map<String, String>> startSolving(@RequestBody @Valid TimetableRequest request) {
+        String jobId = timetableService.startSolving(request);
+
+        return ApiResponse.<Map<String, String>>builder()
+                .message("Thời khóa biểu đang được tạo. Vui lòng đợi.")
+                .data(Map.of("jobId", jobId))
+                .build();
+    }
+
+    @GetMapping("/status/{jobId}")
+    ApiResponse<TimetableJob> getJobStatus(@PathVariable String jobId) {
+        return ApiResponse.<TimetableJob>builder()
+                .data(timetableService.getJobStatus(jobId))
                 .build();
     }
 }

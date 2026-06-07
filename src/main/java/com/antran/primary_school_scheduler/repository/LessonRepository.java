@@ -34,6 +34,7 @@ public interface LessonRepository extends JpaRepository<Lesson, String> {
             @Param("excludeClassSubjectId") String excludeClassSubjectId
     );
 
+    @SuppressWarnings("JpaQlInspection")
     @Query("""
         SELECT new com.antran.primary_school_scheduler.dto.response.TeacherAvailabilityResponse(
             t.id, t.name, t.numberOfLessonsPerWeek, COALESCE(SUM(l.lessonCount), 0)
@@ -48,6 +49,7 @@ public interface LessonRepository extends JpaRepository<Lesson, String> {
     """)
     List<TeacherAvailabilityResponse> findTeacherWorkload(@Param("tenantId") String tenantId);
 
+    @SuppressWarnings("JpaQlInspection")
     @Query("""
         SELECT new com.antran.primary_school_scheduler.dto.response.TeacherAvailabilityResponse(
             t.id, t.name, t.numberOfLessonsPerWeek, COALESCE(SUM(l.lessonCount), 0)
@@ -65,4 +67,8 @@ public interface LessonRepository extends JpaRepository<Lesson, String> {
             @Param("tenantId") String tenantId,
             @Param("excludeClassSubjectId") String excludeClassSubjectId
     );
+
+    List<Lesson> findAllByTenantIdAndClassSubject_SchoolClassId(String tenantId, String schoolClassId);
+
+    List<Lesson> findAllByTenantId(String tenantId);
 }

@@ -3,6 +3,7 @@ package com.antran.primary_school_scheduler.controller;
 import com.antran.primary_school_scheduler.dto.request.LessonAssignmentRequest;
 import com.antran.primary_school_scheduler.dto.response.ApiResponse;
 import com.antran.primary_school_scheduler.dto.response.LessonAssignmentResponse;
+import com.antran.primary_school_scheduler.dto.response.LessonOverviewResponse;
 import com.antran.primary_school_scheduler.service.LessonService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -10,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Slf4j
 @RestController
@@ -27,10 +30,17 @@ public class LessonController {
                 .build();
     }
 
-    @GetMapping
-    ApiResponse<LessonAssignmentResponse> getLessonsByClassSubject(@RequestParam String classSubjectId) {
+    @GetMapping("/assignment")
+    ApiResponse<LessonAssignmentResponse> getLessonsAssignmentByClassSubject(@RequestParam String classSubjectId) {
         return ApiResponse.<LessonAssignmentResponse>builder()
-                .data(lessonService.getLessonsByClassSubject(classSubjectId))
+                .data(lessonService.getLessonsAssignmentByClassSubject(classSubjectId))
+                .build();
+    }
+
+    @GetMapping("/overview")
+    ApiResponse<List<LessonOverviewResponse>> getLessonsOverviewBySchoolClass(@RequestParam String schoolClassId) {
+        return ApiResponse.<List<LessonOverviewResponse>>builder()
+                .data(lessonService.getLessonsOverviewBySchoolClass(schoolClassId))
                 .build();
     }
 }
