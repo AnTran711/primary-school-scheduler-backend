@@ -9,5 +9,5 @@ import java.util.List;
 public interface LessonService {
     String saveLessonAssignments(LessonAssignmentRequest request);
     LessonAssignmentResponse getLessonsAssignmentByClassSubject(String classSubjectId);
-    List<LessonOverviewResponse> getLessonsOverviewBySchoolClass(String schoolClassId);
+    List<LessonOverviewResponse> getLessonsOverview();
 }

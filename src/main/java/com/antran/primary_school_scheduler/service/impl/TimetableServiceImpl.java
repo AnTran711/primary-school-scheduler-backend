@@ -88,7 +88,7 @@ public class TimetableServiceImpl implements TimetableService {
         List<Lesson> lessons = lessonRepository.findAllByTenantId(tenantId);
 
         // Create lesson timetables
-        List<LessonTimetable> lessonTimetables = buildLessonTimetables(lessons, request.getPinnedItems());
+        List<LessonTimetable> lessonTimetables = buildLessonTimetables(lessons, request.getPinnedItems(), timeslots);
 
         return Timetable.builder()
                 .timeslots(timeslots)
@@ -96,7 +96,11 @@ public class TimetableServiceImpl implements TimetableService {
                 .build();
     }
 
-    private List<LessonTimetable> buildLessonTimetables(List<Lesson> lessons, List<PinnedItemRequest> pinnedItems) {
+    private List<LessonTimetable> buildLessonTimetables(
+            List<Lesson> lessons,
+            List<PinnedItemRequest> pinnedItems,
+            List<Timeslot> timeslots
+    ) {
         List<LessonTimetable> result = new ArrayList<>();
 
         // Group pinnedItems theo classSubjectId + teacherId
@@ -105,9 +109,19 @@ public class TimetableServiceImpl implements TimetableService {
 
         for (PinnedItemRequest pinned: pinnedItems) {
             String key = pinned.getClassSubjectId() + "_" + pinned.getTeacherId();
+
+            // Tìm timeslot tương ứng từ list parameter (đảm bảo timeslot này có trong list timeslots của timetable)
+            Timeslot matchedTimeslot = timeslots.stream()
+                            .filter(t ->
+                                    t.getDayOfWeek() == pinned.getTimeslot().getDayOfWeek() &&
+                                    t.getShift() == pinned.getTimeslot().getShift() &&
+                                    t.getPeriod() == pinned.getTimeslot().getPeriod()
+                            ).findFirst()
+                            .orElseThrow(() -> new AppException(HttpStatus.BAD_REQUEST, "Timeslot được ghim không hợp lệ."));
+
             pinnedMap
                     .computeIfAbsent(key, k -> new LinkedList<>())
-                    .add(timeslotMapper.toTimeslot(pinned.getTimeslot()));
+                    .add(matchedTimeslot);
         }
 
         for (Lesson lesson: lessons) {

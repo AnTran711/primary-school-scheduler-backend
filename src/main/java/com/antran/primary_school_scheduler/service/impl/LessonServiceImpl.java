@@ -110,10 +110,10 @@ public class LessonServiceImpl implements LessonService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<LessonOverviewResponse> getLessonsOverviewBySchoolClass(String schoolClassId) {
+    public List<LessonOverviewResponse> getLessonsOverview() {
         String tenantId = SecurityUtils.getCurrentUserId();
 
-        List<Lesson> lessons = lessonRepository.findAllByTenantIdAndClassSubject_SchoolClassId(tenantId, schoolClassId);
+        List<Lesson> lessons = lessonRepository.findAllByTenantId(tenantId);
 
         return lessonMapper.toLessonOverviewResponseList(lessons);
     }

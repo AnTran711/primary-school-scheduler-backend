@@ -38,9 +38,9 @@ public class LessonController {
     }
 
     @GetMapping("/overview")
-    ApiResponse<List<LessonOverviewResponse>> getLessonsOverviewBySchoolClass(@RequestParam String schoolClassId) {
+    ApiResponse<List<LessonOverviewResponse>> getLessonsOverview() {
         return ApiResponse.<List<LessonOverviewResponse>>builder()
-                .data(lessonService.getLessonsOverviewBySchoolClass(schoolClassId))
+                .data(lessonService.getLessonsOverview())
                 .build();
     }
 }

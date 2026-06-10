@@ -68,7 +68,5 @@ public interface LessonRepository extends JpaRepository<Lesson, String> {
             @Param("excludeClassSubjectId") String excludeClassSubjectId
     );
 
-    List<Lesson> findAllByTenantIdAndClassSubject_SchoolClassId(String tenantId, String schoolClassId);
-
     List<Lesson> findAllByTenantId(String tenantId);
 }
