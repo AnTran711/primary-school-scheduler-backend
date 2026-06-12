@@ -12,6 +12,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,9 @@ public class BranchSchoolServiceImpl implements BranchSchoolService {
     @Transactional(readOnly = true)
     public List<BranchSchoolResponse> getBranchSchools() {
         String tenantId = SecurityUtils.getCurrentUserId();
-        return branchSchoolMapper.toBranchSchoolResponseList(branchSchoolRepository.findAllByTenantId(tenantId));
+
+        Sort sort = Sort.by("name").ascending();
+        return branchSchoolMapper.toBranchSchoolResponseList(branchSchoolRepository.findAllByTenantId(tenantId, sort));
     }
 
     @Override

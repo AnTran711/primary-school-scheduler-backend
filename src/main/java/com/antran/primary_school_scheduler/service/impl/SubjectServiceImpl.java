@@ -12,6 +12,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,9 @@ public class SubjectServiceImpl implements SubjectService {
     @Transactional(readOnly = true)
     public List<SubjectResponse> getSubjects() {
         String tenantId = SecurityUtils.getCurrentUserId();
-        return subjectMapper.toSubjectResponseList(subjectRepository.findAllByTenantId(tenantId));
+
+        Sort sort = Sort.by("name").ascending();
+        return subjectMapper.toSubjectResponseList(subjectRepository.findAllByTenantId(tenantId, sort));
     }
 
     @Override

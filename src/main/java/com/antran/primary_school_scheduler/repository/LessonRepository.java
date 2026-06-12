@@ -44,8 +44,8 @@ public interface LessonRepository extends JpaRepository<Lesson, String> {
             ON l.teacher.id = t.id
             AND l.tenantId = :tenantId
         WHERE t.tenantId = :tenantId
-        GROUP BY t.id, t.name, t.numberOfLessonsPerWeek
-        ORDER BY t.name
+        GROUP BY t.id, t.name, t.numberOfLessonsPerWeek, t.sortName
+        ORDER BY t.sortName ASC, t.name ASC
     """)
     List<TeacherAvailabilityResponse> findTeacherWorkload(@Param("tenantId") String tenantId);
 
@@ -60,8 +60,8 @@ public interface LessonRepository extends JpaRepository<Lesson, String> {
             AND l.tenantId = :tenantId
             AND l.classSubject.id != :excludeClassSubjectId
         WHERE t.tenantId = :tenantId
-        GROUP BY t.id, t.name, t.numberOfLessonsPerWeek
-        ORDER BY t.name
+        GROUP BY t.id, t.name, t.numberOfLessonsPerWeek, t.sortName
+        ORDER BY t.sortName ASC, t.name ASC
     """)
     List<TeacherAvailabilityResponse> findTeacherAvailability(
             @Param("tenantId") String tenantId,

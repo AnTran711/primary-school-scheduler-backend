@@ -15,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,7 +45,9 @@ public class TeacherServiceImpl implements TeacherService {
     @Transactional(readOnly = true)
     public List<TeacherResponse> getTeachers() {
         String tenantId = SecurityUtils.getCurrentUserId();
-        return teacherMapper.toTeacherResponseList(teacherRepository.findAllByTenantId(tenantId));
+
+        Sort sort = Sort.by("sortName").ascending().and(Sort.by("name").ascending());
+        return teacherMapper.toTeacherResponseList(teacherRepository.findAllByTenantId(tenantId, sort));
     }
 
     @Override

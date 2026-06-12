@@ -1,6 +1,7 @@
 package com.antran.primary_school_scheduler.repository;
 
 import com.antran.primary_school_scheduler.entity.SchoolClass;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -8,5 +9,5 @@ import java.util.List;
 
 @Repository
 public interface SchoolClassRepository extends JpaRepository<SchoolClass, String> {
-    List<SchoolClass> findAllByTenantId(String tenantId);
+    List<SchoolClass> findAllByTenantId(String tenantId, Sort sort);
 }
