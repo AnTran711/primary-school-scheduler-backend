@@ -90,6 +90,9 @@ public class TimetableServiceImpl implements TimetableService {
         // Create lesson timetables
         List<LessonTimetable> lessonTimetables = buildLessonTimetables(lessons, request.getPinnedItems(), timeslots);
 
+        // Shuffle để solver trông tự nhiên hơn
+        Collections.shuffle(lessonTimetables);
+
         return Timetable.builder()
                 .timeslots(timeslots)
                 .lessons(lessonTimetables)
