@@ -39,6 +39,7 @@ public class UserController {
     @PutMapping("/{userId}")
     ApiResponse<UserResponse> updateUser(@PathVariable String userId, @RequestBody UserUpdateRequest request) {
         return ApiResponse.<UserResponse>builder()
+                .message("Đổi mật khẩu thành công")
                 .data(userService.updateUser(userId, request))
                 .build();
     }

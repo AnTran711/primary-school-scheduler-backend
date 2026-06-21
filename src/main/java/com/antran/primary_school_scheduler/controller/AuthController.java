@@ -1,6 +1,7 @@
 package com.antran.primary_school_scheduler.controller;
 
 import com.antran.primary_school_scheduler.dto.request.AuthRequest;
+import com.antran.primary_school_scheduler.dto.request.ChangePasswordRequest;
 import com.antran.primary_school_scheduler.dto.request.IntrospectRequest;
 import com.antran.primary_school_scheduler.dto.request.LogoutRequest;
 import com.antran.primary_school_scheduler.dto.response.ApiResponse;
@@ -32,6 +33,7 @@ public class AuthController {
     @PostMapping("/register")
     ApiResponse<UserResponse> createUser(@RequestBody @Valid AuthRequest request) {
         return ApiResponse.<UserResponse>builder()
+                .message("Tạo tài khoản thành công")
                 .data(authService.createUser(request))
                 .build();
     }
@@ -53,6 +55,13 @@ public class AuthController {
 
         return ApiResponse.<IntrospectResponse>builder()
                 .data(result)
+                .build();
+    }
+
+    @PostMapping("/change-password")
+    ApiResponse<Void> changePassword(@RequestBody @Valid ChangePasswordRequest request) {
+        authService.changePassword(request);
+        return ApiResponse.<Void>builder()
                 .build();
     }
 

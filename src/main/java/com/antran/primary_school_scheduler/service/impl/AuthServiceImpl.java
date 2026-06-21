@@ -1,6 +1,7 @@
 package com.antran.primary_school_scheduler.service.impl;
 
 import com.antran.primary_school_scheduler.dto.request.AuthRequest;
+import com.antran.primary_school_scheduler.dto.request.ChangePasswordRequest;
 import com.antran.primary_school_scheduler.dto.request.IntrospectRequest;
 import com.antran.primary_school_scheduler.dto.request.LogoutRequest;
 import com.antran.primary_school_scheduler.dto.response.AuthResponse;
@@ -14,6 +15,7 @@ import com.antran.primary_school_scheduler.mapper.UserMapper;
 import com.antran.primary_school_scheduler.repository.InvalidatedTokenRepository;
 import com.antran.primary_school_scheduler.repository.UserRepository;
 import com.antran.primary_school_scheduler.service.AuthService;
+import com.antran.primary_school_scheduler.util.SecurityUtils;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
@@ -26,6 +28,7 @@ import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -52,6 +55,7 @@ public class AuthServiceImpl implements AuthService {
     @Value("${jwt.signer-key}")
     protected String signerKey;
 
+    @PreAuthorize("hasRole('ADMIN')")
     public UserResponse createUser(AuthRequest request) {
         if (userRepository.existsByUsername(request.getUsername()))
             throw new AppException(HttpStatus.CONFLICT, "User existed");
@@ -108,7 +112,7 @@ public class AuthServiceImpl implements AuthService {
                 .issuer("primary-school-scheduler")
                 .issueTime(new Date())
                 .expirationTime((new Date(
-                        Instant.now().plus(1, ChronoUnit.HOURS).toEpochMilli()
+                        Instant.now().plus(6, ChronoUnit.HOURS).toEpochMilli()
                 )))
                 .jwtID(UUID.randomUUID().toString())
                 .claim("scope", buildScope(user))
@@ -126,6 +130,29 @@ public class AuthServiceImpl implements AuthService {
             log.error("Cannot create token", e);
             throw new RuntimeException(e);
         }
+    }
+
+    @Override
+    public void changePassword(ChangePasswordRequest request) {
+        String username = SecurityUtils.getCurrentUsername();
+
+        var user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "User not existed"));
+
+        // Kiểm tra mật khẩu cũ
+        if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+            throw new AppException(HttpStatus.CONFLICT, "Mật khẩu cũ không chính xác");
+        }
+
+        // Kiểm tra mật khẩu mới phải khác mật khẩu cũ
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new AppException(HttpStatus.CONFLICT, "Mật khẩu mới phải khác mật khẩu cũ");
+        }
+
+        // Mã hóa mật khẩu mới và lưu vào database
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+
+        userRepository.save(user);
     }
 
     public void logout(LogoutRequest request) throws ParseException, JOSEException {
