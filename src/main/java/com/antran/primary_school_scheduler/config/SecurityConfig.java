@@ -54,6 +54,8 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.addAllowedOrigin("http://localhost:5173");
+        config.addAllowedOrigin("https://edu-scheduler-beta.vercel.app/");
+        config.addAllowedOrigin("https://vercel.com/ans-projects-b580d353/edu-scheduler/Emh2n7PJvVMxaHJqKrT59sKCMcps");
         config.addAllowedMethod("*");
         config.addAllowedHeader("*");
         config.setAllowCredentials(true);
