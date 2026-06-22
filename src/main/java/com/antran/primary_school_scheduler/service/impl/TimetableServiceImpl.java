@@ -54,6 +54,26 @@ public class TimetableServiceImpl implements TimetableService {
         return jobId;
     }
 
+    // Kiểm tra xem số lượng LessonTimetable của 1 lớp có lớn hơn số lượng timeslot hay không, nếu có thì trả về lỗi ngay từ đầu, không cần phải chạy solver
+    private boolean checkLessonsGreaterThanTimeslots(List<LessonTimetable> lessonTimetables, List<Timeslot> timeslots) {
+        Map<String, Integer> classCountMap = new HashMap<>();
+
+        for (LessonTimetable lt : lessonTimetables) {
+            String classId = lt.getSchoolClass().getId();
+            classCountMap.put(classId, classCountMap.getOrDefault(classId, 0) + 1);
+        }
+
+        int timeslotCount = timeslots.size();
+
+        for (Map.Entry<String, Integer> entry : classCountMap.entrySet()) {
+            if (entry.getValue() > timeslotCount) {
+                return true; // Có ít nhất 1 lớp có số lượng LessonTimetable lớn hơn số lượng timeslot
+            }
+        }
+
+        return false; // Tất cả các lớp đều có số lượng LessonTimetable nhỏ hơn hoặc bằng số lượng timeslot
+    }
+
     private void solve(String jobId, String tenantId, TimetableRequest request) {
         jobStore.get(jobId).setStatus(SolveStatus.SOLVING);
 
@@ -61,6 +81,13 @@ public class TimetableServiceImpl implements TimetableService {
 
         try {
             Timetable problem = generateInitialTimetable(tenantId, request);
+
+            if (checkLessonsGreaterThanTimeslots(problem.getLessons(), problem.getTimeslots())) {
+                TimetableJob job = jobStore.get(jobId);
+                job.setStatus(SolveStatus.FAILED);
+                job.setErrorMessage("Số lượng tiết học của một lớp vượt quá số lượng khung giờ có sẵn. Vui lòng điều chỉnh dữ liệu.");
+                return;
+            }
 
             UUID problemId = UUID.randomUUID();
 

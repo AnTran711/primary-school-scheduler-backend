@@ -21,7 +21,8 @@ public class TimetableConstraintProvider implements ConstraintProvider {
             classSubjectNoMoreThanTwoConsecutiveLessons(constraintFactory),
             classSubjectMaxThreeLessonsPerDay(constraintFactory),
             classSubjectLessonsMustBeConsecutiveInSession(constraintFactory),
-            classLessonsMustBeConsecutiveInSession(constraintFactory)
+            classLessonsMustBeConsecutiveInSession(constraintFactory),
+            classLessonsMustStartAtFirstPeriod(constraintFactory)
         };
     }
 
@@ -185,6 +186,34 @@ public class TimetableConstraintProvider implements ConstraintProvider {
                                 (max - min + 1) - count
                 )
                 .asConstraint("Class lessons must be consecutive in same session without gaps");
+    }
+
+    // Ràng buộc 1 lớp trong 1 buổi thì tiết bắt đầu phải từ tiết 1
+    Constraint classLessonsMustStartAtFirstPeriod(ConstraintFactory constraintFactory) {
+        return constraintFactory
+                .forEach(LessonTimetable.class)
+                .filter(lesson -> lesson.getTimeslot() != null)
+                .groupBy(
+                        // Group theo (lớp, ngày trong tuần, buổi)
+                        lesson -> new ClassSessionKey(
+                                lesson.getSchoolClass().getId(),
+                                lesson.getTimeslot().getDayOfWeek(),
+                                lesson.getTimeslot().getShift()
+                        ),
+                        // Lấy tiết nhỏ nhất
+                        ConstraintCollectors.min((LessonTimetable l) -> l.getTimeslot().getPeriod().getValue())
+                )
+                // Lọc ra các buổi học có tiết bắt đầu lớn hơn 1 (không có tiết 1)
+                .filter((key, minPeriod) ->
+                        minPeriod > 1
+                )
+                // Phạt tương đương với số tiết bị trống ở đầu buổi
+                // (Ví dụ: Bắt đầu từ tiết 3 -> minPeriod = 3 -> phạt (3 - 1) = 2 điểm HARD)
+                .penalize(HardSoftScore.ONE_HARD,
+                        (key, minPeriod) ->
+                                minPeriod - 1
+                )
+                .asConstraint("Class lessons must start at period 1 in session");
     }
 
     // ── Helper ───────────────────────────────────────────────────────────────
