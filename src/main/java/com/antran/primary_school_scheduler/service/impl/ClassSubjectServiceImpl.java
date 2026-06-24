@@ -9,6 +9,7 @@ import com.antran.primary_school_scheduler.entity.Subject;
 import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.ClassSubjectMapper;
 import com.antran.primary_school_scheduler.repository.ClassSubjectRepository;
+import com.antran.primary_school_scheduler.repository.LessonRepository;
 import com.antran.primary_school_scheduler.repository.SchoolClassRepository;
 import com.antran.primary_school_scheduler.repository.SubjectRepository;
 import com.antran.primary_school_scheduler.service.ClassSubjectService;
@@ -32,6 +33,7 @@ public class ClassSubjectServiceImpl implements ClassSubjectService {
     SchoolClassRepository schoolClassRepository;
     SubjectRepository subjectRepository;
     ClassSubjectMapper classSubjectMapper;
+    LessonRepository lessonRepository;
 
     @Override
     @Transactional
@@ -61,6 +63,14 @@ public class ClassSubjectServiceImpl implements ClassSubjectService {
     @Override
     @Transactional
     public ClassSubjectResponse updateClassSubject(String id, ClassSubjectUpdateRequest request) {
+        String tenantId = SecurityUtils.getCurrentUserId();
+
+        // Kiểm tra xem lessonPerWeek mới có nhỏ hơn tổng số lesson đã được phân công không
+        int totalAssignedLessons = lessonRepository.sumLessonCountByTenantIdAndClassSubjectId(tenantId, id);
+
+        if (request.getLessonsPerWeek() < totalAssignedLessons)
+            throw new AppException(HttpStatus.BAD_REQUEST, "Số tiết mới (" + request.getLessonsPerWeek() + ") không thể nhỏ hơn tổng số tiết đã được phân công (" + totalAssignedLessons + ")");
+
         ClassSubject classSubject = classSubjectRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Class subject not found"));
 

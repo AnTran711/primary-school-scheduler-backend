@@ -6,6 +6,7 @@ import com.antran.primary_school_scheduler.entity.BranchSchool;
 import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.BranchSchoolMapper;
 import com.antran.primary_school_scheduler.repository.BranchSchoolRepository;
+import com.antran.primary_school_scheduler.repository.SchoolClassRepository;
 import com.antran.primary_school_scheduler.service.BranchSchoolService;
 import com.antran.primary_school_scheduler.util.SecurityUtils;
 import lombok.AccessLevel;
@@ -26,6 +27,7 @@ import java.util.List;
 public class BranchSchoolServiceImpl implements BranchSchoolService {
     BranchSchoolRepository branchSchoolRepository;
     BranchSchoolMapper branchSchoolMapper;
+    SchoolClassRepository schoolClassRepository;
 
     @Override
     @Transactional
@@ -58,6 +60,11 @@ public class BranchSchoolServiceImpl implements BranchSchoolService {
     @Override
     @Transactional
     public void deleteBranchSchool(String id) {
+        // Kiểm tra xem có lớp học nào thuộc điểm trường này không trước khi xóa
+        if (schoolClassRepository.existsByBranchSchoolId(id)) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "Không thể xóa điểm trường này vì vẫn còn lớp học thuộc điểm trường này.");
+        }
+
         branchSchoolRepository.deleteById(id);
     }
 }

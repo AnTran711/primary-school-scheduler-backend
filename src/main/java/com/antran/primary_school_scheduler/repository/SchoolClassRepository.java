@@ -10,4 +10,6 @@ import java.util.List;
 @Repository
 public interface SchoolClassRepository extends JpaRepository<SchoolClass, String> {
     List<SchoolClass> findAllByTenantId(String tenantId, Sort sort);
+    boolean existsByHomeroomTeacherId(String homeroomTeacherId);
+    boolean existsByBranchSchoolId(String branchSchoolId);
 }

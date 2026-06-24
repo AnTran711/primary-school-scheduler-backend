@@ -28,10 +28,32 @@ public interface LessonRepository extends JpaRepository<Lesson, String> {
           AND l.teacher.id = :teacherId
           AND l.classSubject.id != :excludeClassSubjectId
     """)
-    int sumLessonCountByTeacher(
+    int sumLessonCountByTenantIdAndTeacherIdIgnorePresentClassSubject(
             @Param("tenantId") String tenantId,
             @Param("teacherId") String teacherId,
             @Param("excludeClassSubjectId") String excludeClassSubjectId
+    );
+
+    @Query("""
+        SELECT COALESCE(SUM(l.lessonCount), 0)
+        FROM Lesson l
+        WHERE l.tenantId = :tenantId
+          AND l.teacher.id = :teacherId
+    """)
+    int sumLessonCountByTenantIdAndTeacherId(
+            @Param("tenantId") String tenantId,
+            @Param("teacherId") String teacherId
+    );
+
+    @Query("""
+        SELECT COALESCE(SUM(l.lessonCount), 0)
+        FROM Lesson l
+        WHERE l.tenantId = :tenantId
+          AND l.classSubject.id = :classSubjectId
+    """)
+    int sumLessonCountByTenantIdAndClassSubjectId(
+            @Param("tenantId") String tenantId,
+            @Param("classSubjectId") String classSubjectId
     );
 
     @SuppressWarnings("JpaQlInspection")

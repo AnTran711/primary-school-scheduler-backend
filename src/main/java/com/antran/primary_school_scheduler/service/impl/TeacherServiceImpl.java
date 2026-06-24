@@ -7,6 +7,7 @@ import com.antran.primary_school_scheduler.entity.Teacher;
 import com.antran.primary_school_scheduler.exception.AppException;
 import com.antran.primary_school_scheduler.mapper.TeacherMapper;
 import com.antran.primary_school_scheduler.repository.LessonRepository;
+import com.antran.primary_school_scheduler.repository.SchoolClassRepository;
 import com.antran.primary_school_scheduler.repository.SubjectRepository;
 import com.antran.primary_school_scheduler.repository.TeacherRepository;
 import com.antran.primary_school_scheduler.service.TeacherService;
@@ -30,6 +31,7 @@ public class TeacherServiceImpl implements TeacherService {
     TeacherRepository teacherRepository;
     TeacherMapper teacherMapper;
     LessonRepository lessonRepository;
+    SchoolClassRepository schoolClassRepository;
 
     @Override
     @Transactional
@@ -67,6 +69,14 @@ public class TeacherServiceImpl implements TeacherService {
     @Override
     @Transactional
     public TeacherResponse updateTeacher(String id, TeacherRequest request) {
+        String tenantId = SecurityUtils.getCurrentUserId();
+
+        // Kiểm tra số lượng tiết trên tuần mới của giáo viên có nhỏ hơn số lượng tiết hiện tại mà giáo viên đang được phân công không
+        int currentAssignedLessons = lessonRepository.sumLessonCountByTenantIdAndTeacherId(tenantId, id);
+
+        if (request.getNumberOfLessonsPerWeek() < currentAssignedLessons)
+            throw new AppException(HttpStatus.BAD_REQUEST, "Số lượng tiết trên tuần mới (" + request.getNumberOfLessonsPerWeek() + ") của giáo viên nhỏ hơn số lượng tiết hiện tại (" + currentAssignedLessons + ") mà giáo viên đang được phân công.");
+
         var teacher = teacherRepository.findById(id)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Teacher not found"));
 
@@ -78,6 +88,11 @@ public class TeacherServiceImpl implements TeacherService {
     @Override
     @Transactional
     public void deleteTeacher(String id) {
+        // Kiểm tra xem giáo viên có đang là giáo viên chủ nhiệm của một lớp học hay không
+        if (schoolClassRepository.existsByHomeroomTeacherId(id)) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "Không thể xóa giáo viên này vì họ đang là giáo viên chủ nhiệm của một lớp học.");
+        }
+
         teacherRepository.deleteById(id);
     }
 }

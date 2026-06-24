@@ -65,7 +65,7 @@ public class LessonServiceImpl implements LessonService {
                     .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Teacher not found"));
 
             // Tổng tiết hiện tại của giáo viên (không tính ClassSubject đang xử lý)
-            int currentTotal = lessonRepository.sumLessonCountByTeacher(
+            int currentTotal = lessonRepository.sumLessonCountByTenantIdAndTeacherIdIgnorePresentClassSubject(
                     tenantId,
                     assignment.getTeacherId(),
                     request.getClassSubjectId()
