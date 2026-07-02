@@ -13,6 +13,8 @@ import java.util.List;
 @Repository
 public interface LessonRepository extends JpaRepository<Lesson, String> {
     List<Lesson> findAllByTenantIdAndClassSubjectId(String tenantId, String classSubjectId);
+    List<Lesson> findAllByTenantId(String tenantId);
+    List<Lesson> findAllByTenantIdAndClassSubject_SchoolClass_Id(String tenantId, String schoolClassId);
 
     @Modifying
     @Query("DELETE FROM Lesson l WHERE l.tenantId = :tenantId AND l.classSubject.id = :classSubjectId")
@@ -89,6 +91,4 @@ public interface LessonRepository extends JpaRepository<Lesson, String> {
             @Param("tenantId") String tenantId,
             @Param("excludeClassSubjectId") String excludeClassSubjectId
     );
-
-    List<Lesson> findAllByTenantId(String tenantId);
 }
