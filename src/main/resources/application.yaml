@@ -29,4 +29,7 @@ jwt:
 timefold:
   solver:
     termination:
-      best-score-limit: "0hard/*soft"
+      # Thời gian tối đa tuyệt đối thuật toán được phép chạy (Đề phòng chạy mãi không dừng)
+      spent-limit: 10m
+      # Nếu trong vòng 1 phút mà thuật toán không tìm được điểm số nào tốt hơn, nó sẽ tự động dừng ngay lập tức
+      unimproved-spent-limit: 1m

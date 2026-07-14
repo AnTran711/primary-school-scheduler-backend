@@ -1,6 +1,8 @@
 package com.antran.primary_school_scheduler.service.impl;
 
-import ai.timefold.solver.core.api.solver.SolverJob;
+import ai.timefold.solver.core.api.score.ScoreExplanation;
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverManager;
 import com.antran.primary_school_scheduler.dto.request.PinnedItemRequest;
 import com.antran.primary_school_scheduler.dto.request.TimetableRequest;
@@ -22,7 +24,6 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
 
 @Slf4j
 @Service
@@ -37,6 +38,8 @@ public class TimetableServiceImpl implements TimetableService {
     // Lưu job trong memory (có thể dùng Redis nếu cần scale)
     Map<String, TimetableJob> jobStore = new ConcurrentHashMap<>();
 
+    SolutionManager<Timetable, HardSoftScore> solutionManager;
+
     @Override
     public String startSolving(TimetableRequest request) {
         String jobId = UUID.randomUUID().toString();
@@ -49,7 +52,7 @@ public class TimetableServiceImpl implements TimetableService {
                 .build());
 
         // Chạy async để tránh block request
-        CompletableFuture.runAsync(() -> solve(jobId, tenantId, request));
+        CompletableFuture.runAsync(() -> solveAsync(jobId, tenantId, request));
 
         return jobId;
     }
@@ -74,36 +77,86 @@ public class TimetableServiceImpl implements TimetableService {
         return false; // Tất cả các lớp đều có số lượng LessonTimetable nhỏ hơn hoặc bằng số lượng timeslot
     }
 
-    private void solve(String jobId, String tenantId, TimetableRequest request) {
-        jobStore.get(jobId).setStatus(SolveStatus.SOLVING);
-
-        Timetable solution;
-
+    private void solveAsync(String jobId, String tenantId, TimetableRequest request) {
         try {
             Timetable problem = generateInitialTimetable(tenantId, request);
 
             if (checkLessonsGreaterThanTimeslots(problem.getLessons(), problem.getTimeslots())) {
                 TimetableJob job = jobStore.get(jobId);
                 job.setStatus(SolveStatus.FAILED);
-                job.setErrorMessage("Số lượng tiết học của một lớp vượt quá số lượng khung giờ có sẵn. Vui lòng điều chỉnh dữ liệu.");
+                job.setErrorMessage("Số lượng tiết học của một lớp vượt quá số lượng khung giờ có sẵn. Vui lòng điều chỉnh.");
                 return;
             }
 
-            UUID problemId = UUID.randomUUID();
+            UUID problemId = UUID.fromString(jobId); // Dùng luôn jobId làm problemId cho dễ track
 
-            SolverJob<Timetable, UUID> solverJob = solverManager.solve(problemId, problem);
+            jobStore.get(jobId).setStatus(SolveStatus.SOLVING);
 
-            solution = solverJob.getFinalBestSolution();
+            // Chạy solver async, với các callback để cập nhật trạng thái job
+            solverManager.solveBuilder()
+                    .withProblemId(problemId)
+                    .withProblem(problem)
+                    // Cập nhật liên tục mỗi khi tìm thấy giải pháp tốt hơn (giúp Vue frontend show kết quả real-time)
+                    .withBestSolutionEventConsumer(event -> {
+                        Timetable bestSolution = event.solution(); // Trích xuất giải pháp từ event
 
-            // Cập nhật job với kết quả
+                        // --- BẮT ĐẦU DEBUG SCORE REAL-TIME ---
+//                        ScoreExplanation<Timetable, HardSoftScore> explanation = solutionManager.explain(bestSolution);
+//
+//                        log.info("=====================================================");
+//                        log.info("TÌM THẤY GIẢI PHÁP MỚI VỚI ĐIỂM: {}", explanation.getScore());
+//                        log.info("Tóm tắt lỗi (Summary):\n{}", explanation.getSummary());
+//
+//                        explanation.getConstraintMatchTotalMap().forEach((constraintId, constraintMatchTotal) -> {
+//                            int hardScore = constraintMatchTotal.getScore().hardScore();
+//
+//                            // Chỉ log ra các Constraint đang bị âm điểm Hard
+//                            if (hardScore < 0) {
+//                                log.warn("❌ Ràng buộc '{}' bị trừ {} điểm Hard. Nguyên nhân:",
+//                                        constraintMatchTotal.getConstraintRef().constraintName(), hardScore);
+//
+//                                constraintMatchTotal.getConstraintMatchSet().forEach(match -> {
+//                                    log.warn("   -> {}", match.getJustification().toString());
+//                                });
+//                            }
+//                        });
+//                        log.info("=====================================================\n");
+                        // --- KẾT THÚC DEBUG SCORE ---
+
+                        TimetableJob job = jobStore.get(jobId);
+                        if (job != null) {
+                            job.setResult(timetableMapper.toTimetableResponse(bestSolution));
+                        }
+                    })
+                    // Chạy 1 lần duy nhất khi Solver kết thúc (hết thời gian config hoặc đạt điểm tuyệt đối)
+                    .withFinalBestSolutionEventConsumer(event -> {
+                        Timetable finalBestSolution = event.solution(); // Trích xuất giải pháp từ event
+
+                        TimetableJob job = jobStore.get(jobId);
+                        if (job != null) {
+                            job.setStatus(SolveStatus.DONE);
+                            job.setResult(timetableMapper.toTimetableResponse(finalBestSolution));
+                            log.info("Job {} hoàn thành.", jobId);
+                        }
+                    })
+                    // Bắt lỗi nếu có exception trong quá trình giải
+                    .withExceptionHandler((problemIdParam, exception) -> {
+                        TimetableJob job = jobStore.get(jobId);
+                        if (job != null) {
+                            job.setStatus(SolveStatus.FAILED);
+                            job.setErrorMessage("Tạo thời khóa biểu thất bại: " + exception.getMessage());
+                            log.error("Lỗi khi giải bài toán cho Job ID: {}", jobId, exception);
+                        }
+                    })
+                    .run();
+
+        } catch (Exception e) {
             TimetableJob job = jobStore.get(jobId);
-            job.setStatus(SolveStatus.DONE);
-            job.setResult(timetableMapper.toTimetableResponse(solution));
-
-        } catch (InterruptedException | ExecutionException e) {
-            TimetableJob job = jobStore.get(jobId);
-            job.setStatus(SolveStatus.FAILED);
-            job.setErrorMessage("Tạo thời khóa biểu thất bại, vui lòng thử lại.");
+            if (job != null) {
+                job.setStatus(SolveStatus.FAILED);
+                job.setErrorMessage("Lỗi khởi tạo bài toán.");
+            }
+            log.error("Lỗi init bài toán:", e);
         }
     }
 

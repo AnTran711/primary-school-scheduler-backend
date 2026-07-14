@@ -3,7 +3,6 @@ package com.antran.primary_school_scheduler.solver;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.score.stream.*;
 import com.antran.primary_school_scheduler.entity.LessonTimetable;
-import com.antran.primary_school_scheduler.entity.Timeslot;
 import com.antran.primary_school_scheduler.enums.Shift;
 import org.jspecify.annotations.NonNull;
 
@@ -32,7 +31,7 @@ public class TimetableConstraintProvider implements ConstraintProvider {
                 .forEachUniquePair(LessonTimetable.class,
                         Joiners.equal(LessonTimetable::getTimeslot),
                         Joiners.equal(LessonTimetable::getTeacher))
-                .penalize(HardSoftScore.ONE_HARD)
+                .penalize(HardSoftScore.ofHard(1000))
                 .asConstraint("Teacher conflict");
     }
 
@@ -42,64 +41,59 @@ public class TimetableConstraintProvider implements ConstraintProvider {
                 forEachUniquePair(LessonTimetable.class,
                         Joiners.equal(LessonTimetable::getTimeslot),
                         Joiners.equal(LessonTimetable::getSchoolClass))
-                .penalize(HardSoftScore.ONE_HARD)
+                .penalize(HardSoftScore.ofHard(1000))
                 .asConstraint("Class conflict");
     }
 
     // Mọi tiết phải được xếp vào 1 timeslot (không được null)
     Constraint lessonMustHaveTimeslot(ConstraintFactory constraintFactory) {
         return constraintFactory
-                .forEach(LessonTimetable.class)
+                .forEachIncludingUnassigned(LessonTimetable.class)
                 .filter(lesson -> lesson.getTimeslot() == null)
-                .penalize(HardSoftScore.ONE_HARD)
+                .penalize(HardSoftScore.ofHard(100))
                 .asConstraint("Lesson must have timeslot");
     }
 
     // Giáo viên dạy 2 tiết liền kề phải ở cùng điểm trường
     Constraint teacherConsecutiveLessonsSameBranchSchool(ConstraintFactory constraintFactory) {
         return constraintFactory
-                .forEachUniquePair(LessonTimetable.class,
-                        // Cùng giáo viên
+                .forEach(LessonTimetable.class)
+                .join(LessonTimetable.class,
                         Joiners.equal(LessonTimetable::getTeacher),
-                        // 2 tiết liền kề nhau
-                        Joiners.filtering((lt1, lt2) -> isConsecutive(lt1.getTimeslot(), lt2.getTimeslot()))
+                        Joiners.equal(lt -> lt.getTimeslot().getDayOfWeek()),
+                        Joiners.equal(lt -> lt.getTimeslot().getShift()),
+                        // Ép Hash Join: Tiết của lt1 đứng ngay trước tiết của lt2
+                        Joiners.equal(lt -> lt.getTimeslot().getPeriod().getValue() + 1,
+                                lt -> lt.getTimeslot().getPeriod().getValue())
                 )
-                // Nhưng khác điểm trường
-                .filter((lt1, lt2) -> {
-                    String branch1 = lt1.getClassSubject().getSchoolClass().getBranchSchool().getId();
-                    String branch2 = lt2.getClassSubject().getSchoolClass().getBranchSchool().getId();
-                    return !branch1.equals(branch2);
-                })
-                .penalize(HardSoftScore.ONE_HARD)
+                // Filter cuối cùng chỉ chạy trên các cặp đã thỏa mãn là liền kề -> Số lượng cực ít
+                .filter((lt1, lt2) -> !lt1.getClassSubject().getSchoolClass().getBranchSchool().getId()
+                        .equals(lt2.getClassSubject().getSchoolClass().getBranchSchool().getId()))
+                .penalize(HardSoftScore.ofHard(100))
                 .asConstraint("Teacher consecutive lessons must be at same branch school");
     }
 
     // Ràng buộc 1 lớp không học 1 môn quá 2 tiết liên tục
     Constraint classSubjectNoMoreThanTwoConsecutiveLessons(ConstraintFactory constraintFactory) {
         return constraintFactory
-                .forEachUniquePair(LessonTimetable.class,
-                        // Cùng ClassSubject (tức cùng lớp + cùng môn)
-                        Joiners.equal(LessonTimetable::getClassSubject),
-                        // 2 tiết liền kề
-                        Joiners.filtering((lt1, lt2) ->
-                                isConsecutive(lt1.getTimeslot(), lt2.getTimeslot()))
-                )
-                // Kiểm tra có tiết thứ 3 liền kề không
+                .forEach(LessonTimetable.class)
+                // Tìm tiết thứ 2 nối tiếp tiết 1
                 .join(LessonTimetable.class,
-                        // Cùng ClassSubject
-                        Joiners.equal((lt1, lt2) -> lt1.getClassSubject(),
-                                LessonTimetable::getClassSubject),
-                        // Tiết thứ 3 liền kề với lt1 hoặc lt2
-                        Joiners.filtering((lt1, lt2, lt3) ->
-                                isConsecutive(lt1.getTimeslot(), lt3.getTimeslot()) ||
-                                        isConsecutive(lt2.getTimeslot(), lt3.getTimeslot())
-                        )
+                        Joiners.equal(LessonTimetable::getClassSubject),
+                        Joiners.equal(lt -> lt.getTimeslot().getDayOfWeek()),
+                        Joiners.equal(lt -> lt.getTimeslot().getShift()),
+                        Joiners.equal(lt -> lt.getTimeslot().getPeriod().getValue() + 1,
+                                lt -> lt.getTimeslot().getPeriod().getValue())
                 )
-                // Loại trùng: lt3 không được là lt1 hoặc lt2
-                .filter((lt1, lt2, lt3) ->
-                        !lt3.equals(lt1) && !lt3.equals(lt2)
+                // Tìm tiết thứ 3 nối tiếp tiết 2
+                .join(LessonTimetable.class,
+                        Joiners.equal((lt1, lt2) -> lt2.getClassSubject(), LessonTimetable::getClassSubject),
+                        Joiners.equal((lt1, lt2) -> lt2.getTimeslot().getDayOfWeek(), lt -> lt.getTimeslot().getDayOfWeek()),
+                        Joiners.equal((lt1, lt2) -> lt2.getTimeslot().getShift(), lt -> lt.getTimeslot().getShift()),
+                        Joiners.equal((lt1, lt2) -> lt2.getTimeslot().getPeriod().getValue() + 1,
+                                lt -> lt.getTimeslot().getPeriod().getValue())
                 )
-                .penalize(HardSoftScore.ONE_HARD)
+                .penalize(HardSoftScore.ofSoft(1))
                 .asConstraint("Class subject no more than 2 consecutive lessons");
     }
 
@@ -107,7 +101,6 @@ public class TimetableConstraintProvider implements ConstraintProvider {
     Constraint classSubjectMaxThreeLessonsPerDay(ConstraintFactory constraintFactory) {
         return constraintFactory
                 .forEach(LessonTimetable.class)
-                .filter(lesson -> lesson.getTimeslot() != null)
                 // Group theo (ClassSubject, ngày trong tuần)
                 .groupBy(
                         LessonTimetable::getClassSubject,
@@ -117,7 +110,7 @@ public class TimetableConstraintProvider implements ConstraintProvider {
                 // Chỉ giữ những nhóm có > 3 tiết
                 .filter((classSubject, dayOfWeek, count) -> count > 3)
                 // Phạt số tiết vượt quá
-                .penalize(HardSoftScore.ONE_HARD,
+                .penalize(HardSoftScore.ofSoft(1),
                         (classSubject, dayOfWeek, count) -> count - 3)
                 .asConstraint("Class subject max 3 lessons per day");
     }
@@ -129,7 +122,6 @@ public class TimetableConstraintProvider implements ConstraintProvider {
     Constraint classSubjectLessonsMustBeConsecutiveInSession(ConstraintFactory constraintFactory) {
         return constraintFactory
                 .forEach(LessonTimetable.class)
-                .filter(lesson -> lesson.getTimeslot() != null)
                 .groupBy(
                         // Group theo (ClassSubject, ngày trong tuần, buổi)
                         lesson -> new SessionKey(
@@ -149,7 +141,7 @@ public class TimetableConstraintProvider implements ConstraintProvider {
                         count > 1 && (max - min + 1) > count
                 )
                 // Phạt
-                .penalize(HardSoftScore.ONE_HARD,
+                .penalize(HardSoftScore.ofSoft(1),
                         (key, min, max, count) -> (max - min + 1) - count
                 )
                 .asConstraint("Class subject lessons must be consecutive in same session");
@@ -162,7 +154,6 @@ public class TimetableConstraintProvider implements ConstraintProvider {
     Constraint classLessonsMustBeConsecutiveInSession(ConstraintFactory constraintFactory) {
         return constraintFactory
                 .forEach(LessonTimetable.class)
-                .filter(lesson -> lesson.getTimeslot() != null)
                 .groupBy(
                         // Group theo (lớp, ngày trong tuần, buổi)
                         lesson -> new ClassSessionKey(
@@ -181,7 +172,7 @@ public class TimetableConstraintProvider implements ConstraintProvider {
                 .filter((key, min,  max,  count) ->
                         (max - min + 1) > count
                 )
-                .penalize(HardSoftScore.ONE_HARD,
+                .penalize(HardSoftScore.ofSoft(1),
                         (key, min, max, count) ->
                                 (max - min + 1) - count
                 )
@@ -192,7 +183,6 @@ public class TimetableConstraintProvider implements ConstraintProvider {
     Constraint classLessonsMustStartAtFirstPeriod(ConstraintFactory constraintFactory) {
         return constraintFactory
                 .forEach(LessonTimetable.class)
-                .filter(lesson -> lesson.getTimeslot() != null)
                 .groupBy(
                         // Group theo (lớp, ngày trong tuần, buổi)
                         lesson -> new ClassSessionKey(
@@ -209,23 +199,10 @@ public class TimetableConstraintProvider implements ConstraintProvider {
                 )
                 // Phạt tương đương với số tiết bị trống ở đầu buổi
                 // (Ví dụ: Bắt đầu từ tiết 3 -> minPeriod = 3 -> phạt (3 - 1) = 2 điểm HARD)
-                .penalize(HardSoftScore.ONE_HARD,
+                .penalize(HardSoftScore.ofSoft(1),
                         (key, minPeriod) ->
                                 minPeriod - 1
                 )
                 .asConstraint("Class lessons must start at period 1 in session");
-    }
-
-    // ── Helper ───────────────────────────────────────────────────────────────
-
-    private boolean isConsecutive(Timeslot t1, Timeslot t2) {
-        if (t1 == null || t2 == null) return false;
-
-        // Phải cùng ngày và cùng buổi
-        if (t1.getDayOfWeek() != t2.getDayOfWeek()) return false;
-        if (t1.getShift() != t2.getShift()) return false;
-
-        // 2 tiết liền kề = period value chênh nhau đúng 1
-        return Math.abs(t1.getPeriod().getValue() - t2.getPeriod().getValue()) == 1;
     }
 }
