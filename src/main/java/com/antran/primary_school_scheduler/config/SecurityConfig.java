@@ -54,12 +54,11 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
-        // Cho phép tất cả các origin truy cập, tương thích với allowCredentials(true)
-        config.addAllowedOriginPattern("*");
+        config.addAllowedOrigin("http://localhost:5173");
+        config.addAllowedOrigin("http://tauri.localhost"); // windows/linux
+        config.addAllowedOrigin("tauri://localhost"); // macOS
+        config.addAllowedOrigin("https://edu-scheduler-beta.vercel.app");
 
-//        config.addAllowedOrigin("http://localhost:5173");
-//        config.addAllowedOrigin("https://edu-scheduler-beta.vercel.app/");
-//        config.addAllowedOrigin("https://vercel.com/ans-projects-b580d353/edu-scheduler/Emh2n7PJvVMxaHJqKrT59sKCMcps");
         config.addAllowedMethod("*");
         config.addAllowedHeader("*");
         config.setAllowCredentials(true);
@@ -79,6 +78,4 @@ public class SecurityConfig {
 
         return jwtAuthenticationConverter;
     }
-
-
 }
