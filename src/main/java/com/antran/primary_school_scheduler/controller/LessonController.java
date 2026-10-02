@@ -43,4 +43,14 @@ public class LessonController {
                 .data(lessonService.getLessonsOverviewByClass(schoolClassId))
                 .build();
     }
+
+    @DeleteMapping("/assignment")
+    ApiResponse<String> deleteLessonAssignmentsByClassSubject(@RequestParam String classSubjectId) {
+        lessonService.deleteLessonAssignmentsByClassSubject(classSubjectId);
+
+        return ApiResponse.<String>builder()
+                .message("Xóa phân công giáo viên thành công")
+                .data("Deleted lesson assignments for classSubjectId: " + classSubjectId)
+                .build();
+    }
 }

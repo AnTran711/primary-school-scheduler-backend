@@ -44,13 +44,13 @@ public class LessonServiceImpl implements LessonService {
         ClassSubject classSubject = classSubjectRepository.findById(request.getClassSubjectId())
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Class subject not found"));
 
-        // Validate tổng lessonCount phải bằng lessonPerWeek của classSubject
+        // Validate tổng lessonCount phải nhỏ hơn hoặc bằng lessonPerWeek của classSubject
         int totalLessonCount = request.getAssignments().stream()
                 .mapToInt(TeacherAssignmentRequest::getLessonCount)
                 .sum();
 
-        if (totalLessonCount != classSubject.getLessonsPerWeek()) {
-            throw new AppException(HttpStatus.BAD_REQUEST, "Tổng số tiết (" + totalLessonCount + ") không khớp với số tiết của môn học ("
+        if (totalLessonCount > classSubject.getLessonsPerWeek()) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "Tổng số tiết (" + totalLessonCount + ") vượt quá số tiết của môn học ("
                     + classSubject.getLessonsPerWeek() + ")");
         }
 
@@ -116,5 +116,16 @@ public class LessonServiceImpl implements LessonService {
         List<Lesson> lessons = lessonRepository.findAllByTenantIdAndClassSubject_SchoolClass_Id(tenantId, schoolClassId);
 
         return lessonMapper.toLessonOverviewResponseList(lessons);
+    }
+
+    @Override
+    @Transactional
+    public void deleteLessonAssignmentsByClassSubject(String classSubjectId) {
+        String tenantId = SecurityUtils.getCurrentUserId();
+
+        ClassSubject classSubject = classSubjectRepository.findById(classSubjectId)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Class subject not found"));
+
+        lessonRepository.deleteAllByTenantIdAndClassSubjectId(tenantId, classSubjectId);
     }
 }

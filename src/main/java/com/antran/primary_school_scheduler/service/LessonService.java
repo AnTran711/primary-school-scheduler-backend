@@ -10,4 +10,5 @@ public interface LessonService {
     String saveLessonAssignments(LessonAssignmentRequest request);
     LessonAssignmentResponse getLessonsAssignmentByClassSubject(String classSubjectId);
     List<LessonOverviewResponse> getLessonsOverviewByClass(String schoolClassId);
+    void deleteLessonAssignmentsByClassSubject(String classSubjectId);
 }

@@ -112,7 +112,7 @@ public class AuthServiceImpl implements AuthService {
                 .issuer("primary-school-scheduler")
                 .issueTime(new Date())
                 .expirationTime((new Date(
-                        Instant.now().plus(6, ChronoUnit.HOURS).toEpochMilli()
+                        Instant.now().plus(24, ChronoUnit.HOURS).toEpochMilli()
                 )))
                 .jwtID(UUID.randomUUID().toString())
                 .claim("scope", buildScope(user))
