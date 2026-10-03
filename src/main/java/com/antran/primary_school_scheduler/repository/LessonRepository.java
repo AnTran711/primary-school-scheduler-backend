@@ -2,6 +2,7 @@ package com.antran.primary_school_scheduler.repository;
 
 import com.antran.primary_school_scheduler.dto.response.TeacherAvailabilityResponse;
 import com.antran.primary_school_scheduler.entity.Lesson;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -12,9 +13,22 @@ import java.util.List;
 
 @Repository
 public interface LessonRepository extends JpaRepository<Lesson, String> {
+    @EntityGraph(attributePaths = {"classSubject", "teacher"})
     List<Lesson> findAllByTenantIdAndClassSubjectId(String tenantId, String classSubjectId);
+
+    @EntityGraph(attributePaths = {"classSubject", "teacher"})
     List<Lesson> findAllByTenantId(String tenantId);
-    List<Lesson> findAllByTenantIdAndClassSubject_SchoolClass_Id(String tenantId, String schoolClassId);
+
+    @Query("SELECT l FROM Lesson l " +
+            "JOIN FETCH l.teacher " +
+            "JOIN FETCH l.classSubject cs " +
+            "JOIN FETCH cs.subject " +
+            "JOIN FETCH cs.schoolClass sc " +
+            "WHERE l.tenantId = :tenantId AND sc.id = :schoolClassId")
+    List<Lesson> findLessonOverviews(
+            @Param("tenantId") String tenantId,
+            @Param("schoolClassId") String schoolClassId
+    );
 
     @Modifying
     @Query("DELETE FROM Lesson l WHERE l.tenantId = :tenantId AND l.classSubject.id = :classSubjectId")

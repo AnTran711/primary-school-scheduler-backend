@@ -113,7 +113,7 @@ public class LessonServiceImpl implements LessonService {
     public List<LessonOverviewResponse> getLessonsOverviewByClass(String schoolClassId) {
         String tenantId = SecurityUtils.getCurrentUserId();
 
-        List<Lesson> lessons = lessonRepository.findAllByTenantIdAndClassSubject_SchoolClass_Id(tenantId, schoolClassId);
+        List<Lesson> lessons = lessonRepository.findLessonOverviews(tenantId, schoolClassId);
 
         return lessonMapper.toLessonOverviewResponseList(lessons);
     }
@@ -122,9 +122,6 @@ public class LessonServiceImpl implements LessonService {
     @Transactional
     public void deleteLessonAssignmentsByClassSubject(String classSubjectId) {
         String tenantId = SecurityUtils.getCurrentUserId();
-
-        ClassSubject classSubject = classSubjectRepository.findById(classSubjectId)
-                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Class subject not found"));
 
         lessonRepository.deleteAllByTenantIdAndClassSubjectId(tenantId, classSubjectId);
     }

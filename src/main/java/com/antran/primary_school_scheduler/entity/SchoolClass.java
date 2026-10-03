@@ -30,7 +30,7 @@ public class SchoolClass extends BaseEntity {
     @JoinColumn(name = "homeroom_teacher_id", unique = true)
     Teacher homeroomTeacher;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "branch_school_id", nullable = false)
     BranchSchool branchSchool;
 

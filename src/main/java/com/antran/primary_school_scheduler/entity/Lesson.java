@@ -25,12 +25,12 @@ public class Lesson extends BaseEntity {
     int lessonCount;
 
     // Relationships
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "class_subject_id")
     @OnDelete(action = OnDeleteAction.CASCADE)
     ClassSubject classSubject;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "teacher_id")
     @OnDelete(action = OnDeleteAction.CASCADE)
     Teacher teacher;
