@@ -16,7 +16,13 @@ public interface LessonRepository extends JpaRepository<Lesson, String> {
     @EntityGraph(attributePaths = {"classSubject", "teacher"})
     List<Lesson> findAllByTenantIdAndClassSubjectId(String tenantId, String classSubjectId);
 
-    @EntityGraph(attributePaths = {"classSubject", "teacher"})
+    @EntityGraph(attributePaths = {
+            "classSubject",
+            "teacher",
+            "classSubject.subject",
+            "classSubject.schoolClass",
+            "classSubject.schoolClass.branchSchool"
+    })
     List<Lesson> findAllByTenantId(String tenantId);
 
     @Query("SELECT l FROM Lesson l " +
